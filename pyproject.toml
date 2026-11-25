@@ -1,6 +1,6 @@
 [project]
 name = "forge"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Personal development CLI for AI-assisted workflows"
 readme = "README.md"
 authors = [
@@ -18,8 +18,11 @@ dependencies = [
 forge = "forge.cli:app"
 
 [build-system]
-requires = ["uv_build>=0.12.23,<0.13.0"]
-build-backend = "uv_build"
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
 
 [dependency-groups]
 dev = [

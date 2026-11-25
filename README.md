@@ -6,19 +6,30 @@ More docs: [docs/README.md](docs/README.md).
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/) and SSH access to the private repo. Install `forge` as a global command:
+
+```bash
+uv tool install git+ssh://git@github.com/Shnrqpdr/forge
+forge --version
+```
+
+Expected output (the version comes from the latest git tag):
+
+```
+0.1.0
+```
+
+Pin a release with `git+ssh://git@github.com/Shnrqpdr/forge@v0.1.0`. To update, run `uv tool upgrade forge`, then `forge install` again. A build from an untagged commit gets a dev version such as `0.1.1.dev3+g1a2b3c4`.
+
+To cut a release, tag a commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+To work on forge itself, clone it instead:
 
 ```bash
 git clone git@github.com:Shnrqpdr/forge.git
 cd forge
 uv sync
 uv run forge --version
-```
-
-Expected output:
-
-```
-0.1.0
 ```
 
 ## Install into your AI clients
@@ -28,7 +39,7 @@ Expected output:
 - copies five skills: `forge-plan`, `forge-implement`, `forge-verify`, `forge-review`, `forge-docs`
 - registers three MCP servers: `forge-standards` (bundled), `github`, and `context7`
 
-Preview, install, then check:
+Preview, install, then check (drop `uv run` if you installed with `uv tool install`):
 
 ```bash
 uv run forge install --dry-run
