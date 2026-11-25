@@ -2,7 +2,7 @@
 
 A personal command-line tool that gives AI coding agents (GitHub Copilot, Claude Code, Codex) one shared set of workflows and standards.
 
-> Early stage: commands are listed in `forge --help` but most exit with code 2 (not implemented yet). See the [v0 plan](.forge/plans/2026-11-25-forge-v0.md) for what comes next.
+More docs: [docs/README.md](docs/README.md).
 
 ## Quick start
 
@@ -60,6 +60,36 @@ What forge changes, and what it leaves alone:
 
 `--client all` (the default) only touches clients found on this machine; use `--client copilot`, `claude`, or `codex` to pick one. Re-run `forge install` after updating or moving forge, because `forge-standards` is registered with the Python interpreter that ran the install.
 
+## Start or tidy a project
+
+Run these inside any project folder (from this checkout, prefix with `uv run --project /path/to/forge`):
+
+| Command | What it does |
+|---|---|
+| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.pre-commit-config.yaml`, and `.gitignore`. Existing files are kept. |
+| `forge plan new add-login` | Creates `.forge/plans/YYYY-MM-DD-add-login.md` from the plan template. |
+| `forge check` | Runs `ruff check`, `ruff format --check`, and `pytest`, stopping at the first failure. |
+| `forge docs check` | Fails on a missing `docs/README.md`, broken relative links, or empty sections. |
+
+Expected output of `forge init` in an empty folder:
+
+```
+create  .forge/plans/.gitkeep
+create  .gitignore
+create  .pre-commit-config.yaml
+create  AGENTS.md
+create  README.md
+create  docs/README.md
+create  docs/adr/README.md
+```
+
+To change what `forge check` runs, list the commands in `pyproject.toml`. They run without a shell, so write one command per entry instead of joining them with `&&`:
+
+```toml
+[tool.forge]
+checks = ["uv run ruff check .", "uv run pytest -q"]
+```
+
 ## Look up standards
 
 Standards are short Markdown rules for code, tests, docs, and commits. Ask which ones apply to the files you are touching:
@@ -103,7 +133,7 @@ uv run pytest               # tests
 
 ### Private-terms guard
 
-A pre-commit hook blocks any commit that contains a term from your private list at `~/.config/forge/denylist.txt` (one term per line, `#` for comments). The list never lives in the repo. If the file is missing, commits fail.
+`forge denylist FILE...` (run by a pre-commit hook here and in projects made with `forge init`) blocks any commit that contains a term from your private list at `~/.config/forge/denylist.txt` (one term per line, `#` for comments). The list never lives in the repo. If the file is missing, commits fail.
 
 ```bash
 mkdir -p ~/.config/forge

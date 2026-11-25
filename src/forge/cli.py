@@ -1,8 +1,4 @@
-"""Command-line entry point for forge.
-
-Commands not built yet exit with code 2 and say so, so scripts can tell them apart
-from real failures (code 1).
-"""
+"""Command-line entry point for forge."""
 
 from importlib.metadata import version
 from pathlib import Path
@@ -10,7 +6,9 @@ from typing import Annotated
 
 import typer
 
-from forge import standards
+from forge import denylist as denylist_module
+from forge import docs_check as docs_check_module
+from forge import project, standards
 from forge.install import install_skills, select_clients
 from forge.mcp import register, registry
 
@@ -23,19 +21,6 @@ app.add_typer(plan_app, name="plan")
 app.add_typer(docs_app, name="docs")
 app.add_typer(standards_app, name="standards")
 app.add_typer(mcp_app, name="mcp")
-
-
-def _not_implemented(command: str) -> None:
-    """Report that ``command`` is planned but not built yet.
-
-    Args:
-        command: The command name shown to the user.
-
-    Raises:
-        typer.Exit: Always, with code 2.
-    """
-    typer.echo(f"forge {command}: not implemented yet", err=True)
-    raise typer.Exit(code=2)
 
 
 def _print_version(value: bool) -> None:
@@ -67,7 +52,8 @@ def main(
 @app.command()
 def init(path: Annotated[Path, typer.Argument(help="Project folder.")] = Path(".")) -> None:
     """Add missing baseline files to a project. Never overwrites."""
-    _not_implemented("init")
+    for relative, created in project.init(path):
+        typer.echo(f"{'create' if created else 'keep  '}  {relative}")
 
 
 @app.command()
@@ -103,21 +89,45 @@ def install(
 
 
 @app.command()
+def denylist(files: Annotated[list[str], typer.Argument(help="Files to scan.")]) -> None:
+    """Fail if any file contains a term from ~/.config/forge/denylist.txt."""
+    raise typer.Exit(code=denylist_module.run(files))
+
+
+@app.command()
 def check() -> None:
-    """Run the project's checks (lint, tests)."""
-    _not_implemented("check")
+    """Run the project's checks in order, stopping at the first failure.
+
+    Commands come from [tool.forge] checks in pyproject.toml, or default to ruff and pytest.
+    """
+    root = Path.cwd()
+    code = project.run_checks(root, project.check_commands(root), echo=typer.echo)
+    if code:
+        raise typer.Exit(code=code)
+    typer.echo("all checks passed")
 
 
 @plan_app.command("new")
 def plan_new(slug: Annotated[str, typer.Argument(help="Short plan name, e.g. add-login.")]) -> None:
     """Create a dated plan file from the template."""
-    _not_implemented("plan new")
+    try:
+        typer.echo(project.new_plan(Path.cwd(), slug))
+    except (ValueError, FileExistsError) as error:
+        typer.echo(f"cannot create plan: {error}", err=True)
+        raise typer.Exit(code=1) from None
 
 
 @docs_app.command("check")
-def docs_check() -> None:
-    """Validate docs layout and relative links."""
-    _not_implemented("docs check")
+def docs_check(
+    path: Annotated[Path, typer.Argument(help="Project folder.")] = Path("."),
+) -> None:
+    """Check that docs/README.md exists, relative links resolve, and no section is empty."""
+    problems = docs_check_module.check(path)
+    for problem in problems:
+        typer.echo(problem)
+    if problems:
+        raise typer.Exit(code=1)
+    typer.echo("docs ok")
 
 
 @standards_app.command("list")

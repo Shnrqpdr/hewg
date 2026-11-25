@@ -1,8 +1,5 @@
 import subprocess
 import sys
-from pathlib import Path
-
-SCRIPT = Path(__file__).parents[1] / "scripts" / "checks" / "denylist.py"
 
 
 def run(tmp_path, content, terms="acme\n"):
@@ -12,7 +9,10 @@ def run(tmp_path, content, terms="acme\n"):
     if terms is not None:
         (tmp_path / "deny.txt").write_text(terms)
     return subprocess.run(
-        [sys.executable, str(SCRIPT), str(target)], env=env, capture_output=True, text=True
+        [sys.executable, "-m", "forge.cli", "denylist", str(target)],
+        env=env,
+        capture_output=True,
+        text=True,
     )
 
 

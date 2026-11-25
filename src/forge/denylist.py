@@ -5,12 +5,8 @@ or the path in ``FORGE_DENYLIST``) so the forbidden terms themselves are never c
 One term per line; blank lines and lines starting with ``#`` are ignored. Matching is
 case-insensitive on whole words.
 
-Usage:
-    python scripts/checks/denylist.py FILE [FILE ...]
-
-Exit codes:
-    0  no term found
-    1  a term was found, or the denylist file is missing
+Run it as ``forge denylist FILE [FILE ...]``, usually from a pre-commit hook. It exits
+0 when no term is found and 1 when a term is found or the denylist file is missing.
 """
 
 import os
@@ -59,11 +55,11 @@ def find_hits(files: list[str], terms: list[str]) -> list[str]:
     return hits
 
 
-def main(argv: list[str]) -> int:
+def run(files: list[str]) -> int:
     """Run the check on the given files.
 
     Args:
-        argv: File paths passed by pre-commit.
+        files: File paths passed by pre-commit.
 
     Returns:
         Process exit code.
@@ -75,11 +71,7 @@ def main(argv: list[str]) -> int:
     terms = load_terms(path)
     if not terms:
         return 0
-    hits = find_hits(argv, terms)
+    hits = find_hits(files, terms)
     for hit in hits:
         print(f"denylisted term: {hit}", file=sys.stderr)
     return 1 if hits else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

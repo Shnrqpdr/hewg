@@ -16,6 +16,6 @@ repos:
     hooks:
       - id: denylist
         name: denylist (private terms)
-        entry: python scripts/checks/denylist.py
-        language: python
+        entry: uv run --quiet forge denylist
+        language: system
         types: [text]
