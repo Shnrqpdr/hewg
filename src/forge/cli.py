@@ -1,10 +1,37 @@
-"""Command-line entry point for forge."""
+"""Command-line entry point for forge.
+
+Commands not built yet exit with code 2 and say so, so scripts can tell them apart
+from real failures (code 1).
+"""
 
 from importlib.metadata import version
+from pathlib import Path
+from typing import Annotated
 
 import typer
 
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
+plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans.")
+docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
+standards_app = typer.Typer(no_args_is_help=True, help="Look up coding and docs standards.")
+mcp_app = typer.Typer(no_args_is_help=True, help="Register and check MCP servers.")
+app.add_typer(plan_app, name="plan")
+app.add_typer(docs_app, name="docs")
+app.add_typer(standards_app, name="standards")
+app.add_typer(mcp_app, name="mcp")
+
+
+def _not_implemented(command: str) -> None:
+    """Report that ``command`` is planned but not built yet.
+
+    Args:
+        command: The command name shown to the user.
+
+    Raises:
+        typer.Exit: Always, with code 2.
+    """
+    typer.echo(f"forge {command}: not implemented yet", err=True)
+    raise typer.Exit(code=2)
 
 
 def _print_version(value: bool) -> None:
@@ -23,8 +50,81 @@ def _print_version(value: bool) -> None:
 
 @app.callback()
 def main(
-    show_version: bool = typer.Option(
-        False, "--version", callback=_print_version, is_eager=True, help="Show version and exit."
-    ),
+    show_version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_print_version, is_eager=True, help="Show version and exit."
+        ),
+    ] = False,
 ) -> None:
     """Personal development CLI for AI-assisted workflows."""
+
+
+@app.command()
+def init(path: Annotated[Path, typer.Argument(help="Project folder.")] = Path(".")) -> None:
+    """Add missing baseline files to a project. Never overwrites."""
+    _not_implemented("init")
+
+
+@app.command()
+def install(
+    client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
+) -> None:
+    """Install skills and register MCP servers in AI clients."""
+    _not_implemented("install")
+
+
+@app.command()
+def check() -> None:
+    """Run the project's checks (lint, tests)."""
+    _not_implemented("check")
+
+
+@plan_app.command("new")
+def plan_new(slug: Annotated[str, typer.Argument(help="Short plan name, e.g. add-login.")]) -> None:
+    """Create a dated plan file from the template."""
+    _not_implemented("plan new")
+
+
+@docs_app.command("check")
+def docs_check() -> None:
+    """Validate docs layout and relative links."""
+    _not_implemented("docs check")
+
+
+@standards_app.command("list")
+def standards_list() -> None:
+    """List all standards."""
+    _not_implemented("standards list")
+
+
+@standards_app.command("route")
+def standards_route(paths: Annotated[list[str], typer.Argument(help="Files to match.")]) -> None:
+    """Show which standards apply to the given files."""
+    _not_implemented("standards route")
+
+
+@standards_app.command("show")
+def standards_show(standard_id: Annotated[str, typer.Argument(help="Standard id.")]) -> None:
+    """Print one standard."""
+    _not_implemented("standards show")
+
+
+@mcp_app.command("status")
+def mcp_status() -> None:
+    """Show which MCP servers are registered in each client."""
+    _not_implemented("mcp status")
+
+
+@mcp_app.command("doctor")
+def mcp_doctor() -> None:
+    """Start each MCP server and check it answers."""
+    _not_implemented("mcp doctor")
+
+
+@mcp_app.command("serve")
+def mcp_serve(
+    server: Annotated[str, typer.Argument(help="Server to run, e.g. standards.")],
+) -> None:
+    """Run a forge MCP server over stdio."""
+    _not_implemented("mcp serve")
