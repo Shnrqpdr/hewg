@@ -10,6 +10,8 @@ from typing import Annotated
 
 import typer
 
+from forge import standards
+
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
 plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans.")
 docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
@@ -95,19 +97,25 @@ def docs_check() -> None:
 @standards_app.command("list")
 def standards_list() -> None:
     """List all standards."""
-    _not_implemented("standards list")
+    for s in standards.load_all():
+        typer.echo(f"{s.id}\t{s.description}")
 
 
 @standards_app.command("route")
 def standards_route(paths: Annotated[list[str], typer.Argument(help="Files to match.")]) -> None:
     """Show which standards apply to the given files."""
-    _not_implemented("standards route")
+    for s in standards.route(paths):
+        typer.echo(f"{s.id}\t{s.description}")
 
 
 @standards_app.command("show")
 def standards_show(standard_id: Annotated[str, typer.Argument(help="Standard id.")]) -> None:
     """Print one standard."""
-    _not_implemented("standards show")
+    try:
+        typer.echo(standards.get(standard_id).body)
+    except KeyError:
+        typer.echo(f"unknown standard: {standard_id}", err=True)
+        raise typer.Exit(code=1) from None
 
 
 @mcp_app.command("status")
@@ -127,4 +135,13 @@ def mcp_serve(
     server: Annotated[str, typer.Argument(help="Server to run, e.g. standards.")],
 ) -> None:
     """Run a forge MCP server over stdio."""
-    _not_implemented("mcp serve")
+    if server != "standards":
+        typer.echo(f"unknown server: {server} (available: standards)", err=True)
+        raise typer.Exit(code=1)
+    from forge.mcp import standards_server
+
+    standards_server.run()
+
+
+if __name__ == "__main__":
+    app()

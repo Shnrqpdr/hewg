@@ -21,6 +21,43 @@ Expected output:
 0.1.0
 ```
 
+## Look up standards
+
+Standards are short Markdown rules for code, tests, docs, and commits. Ask which ones apply to the files you are touching:
+
+```bash
+uv run forge standards route src/app.py README.md
+```
+
+Expected output (id, then description):
+
+```
+docs-layout        Structure and tone for README files and the docs folder.
+git-commits        Commit message format and commit scope.
+python-docstrings  When and how to write docstrings and comments in Python.
+python-style       Formatting, naming, typing, and structure rules for Python code.
+```
+
+Read one with `uv run forge standards show python-style`, or list all with `uv run forge standards list`.
+
+To add a standard, create a Markdown file under `src/forge/assets/standards/` with this header:
+
+```markdown
+---
+id: my-rule
+description: One line saying what it covers.
+applies_to: ["**/*.py"]   # `*` = one folder level, `**` = any depth
+---
+```
+
+### Use the standards from an AI agent (MCP)
+
+`forge mcp serve standards` runs a read-only MCP server with three tools: `standards_route`, `standards_search`, and `standards_read`. Automatic registration in Copilot, Claude Code, and Codex is coming in `forge install`; until then, point your client at:
+
+```json
+{"command": "uv", "args": ["run", "--project", "/path/to/forge", "forge", "mcp", "serve", "standards"]}
+```
+
 ## Develop
 
 ```bash
