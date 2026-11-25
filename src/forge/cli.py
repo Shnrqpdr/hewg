@@ -11,6 +11,7 @@ from typing import Annotated
 import typer
 
 from forge import standards
+from forge.install import install_skills, select_clients
 
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
 plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans.")
@@ -71,9 +72,21 @@ def init(path: Annotated[Path, typer.Argument(help="Project folder.")] = Path(".
 @app.command()
 def install(
     client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
+    dry_run: Annotated[bool, typer.Option(help="Show what would change; write nothing.")] = False,
 ) -> None:
-    """Install skills and register MCP servers in AI clients."""
-    _not_implemented("install")
+    """Install forge skills into AI clients. Use --client all for every installed client."""
+    home = Path.home()
+    try:
+        clients = select_clients(client, home)
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=1) from None
+    if not clients:
+        typer.echo("no supported AI client found (looked for ~/.copilot, ~/.claude, ~/.codex)")
+        return
+    for c in clients:
+        for action in install_skills(c, home, dry_run=dry_run):
+            typer.echo(f"{c.name}: {'would ' if dry_run else ''}{action}")
 
 
 @app.command()

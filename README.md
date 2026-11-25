@@ -21,6 +21,25 @@ Expected output:
 0.1.0
 ```
 
+## Install the skills in your AI clients
+
+forge ships five skills: `forge-plan`, `forge-implement`, `forge-verify`, `forge-review`, and `forge-docs`. Preview, then install:
+
+```bash
+uv run forge install --dry-run
+uv run forge install
+```
+
+Expected output (one line per skill and client):
+
+```
+copilot: install forge-plan -> /Users/you/.copilot/skills
+claude: install forge-plan -> /Users/you/.claude/skills
+codex: install forge-plan -> /Users/you/.agents/skills
+```
+
+`--client all` (the default) installs only into clients found on this machine. Use `--client copilot`, `claude`, or `codex` to pick one. forge only writes `forge-*` folders; your other skills are never touched. Re-run after updating forge.
+
 ## Look up standards
 
 Standards are short Markdown rules for code, tests, docs, and commits. Ask which ones apply to the files you are touching:
