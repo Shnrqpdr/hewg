@@ -1,0 +1,41 @@
+[project]
+name = "forge"
+version = "0.1.0"
+description = "Personal development CLI for AI-assisted workflows"
+readme = "README.md"
+authors = [
+    { name = "Shnrqpdr", email = "hnrqpdr.sc@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.29.2",
+]
+
+[project.scripts]
+forge = "forge.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
