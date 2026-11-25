@@ -12,6 +12,7 @@ import typer
 
 from forge import standards
 from forge.install import install_skills, select_clients
+from forge.mcp import register, registry
 
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
 plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans.")
@@ -74,7 +75,7 @@ def install(
     client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
     dry_run: Annotated[bool, typer.Option(help="Show what would change; write nothing.")] = False,
 ) -> None:
-    """Install forge skills into AI clients. Use --client all for every installed client."""
+    """Install forge skills and register MCP servers in AI clients."""
     home = Path.home()
     try:
         clients = select_clients(client, home)
@@ -84,9 +85,21 @@ def install(
     if not clients:
         typer.echo("no supported AI client found (looked for ~/.copilot, ~/.claude, ~/.codex)")
         return
+    prefix = "would " if dry_run else ""
+    failed = False
     for c in clients:
         for action in install_skills(c, home, dry_run=dry_run):
-            typer.echo(f"{c.name}: {'would ' if dry_run else ''}{action}")
+            typer.echo(f"{c.name}: {prefix}{action}")
+        try:
+            for action in register.WRITERS[c.name](registry.servers(), home, dry_run=dry_run):
+                typer.echo(f"{c.name}: {prefix}{action}")
+        except register.RegistrationError as error:
+            typer.echo(f"{c.name}: MCP registration failed: {error}", err=True)
+            failed = True
+    for name in register.missing_tokens(registry.servers()):
+        typer.echo(f"note: set {name} in your shell so Codex and Claude can use the GitHub MCP")
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -134,13 +147,29 @@ def standards_show(standard_id: Annotated[str, typer.Argument(help="Standard id.
 @mcp_app.command("status")
 def mcp_status() -> None:
     """Show which MCP servers are registered in each client."""
-    _not_implemented("mcp status")
+    home = Path.home()
+    for c in select_clients("all", home):
+        for server in registry.servers():
+            state = "registered" if register.registered(c.name, server.id, home) else "missing"
+            typer.echo(f"{c.name}\t{server.id}\t{state}")
 
 
 @mcp_app.command("doctor")
 def mcp_doctor() -> None:
-    """Start each MCP server and check it answers."""
-    _not_implemented("mcp doctor")
+    """Start each MCP server and check it answers. Exits 1 if any check fails."""
+    from forge.mcp import doctor
+
+    servers = registry.servers()
+    failed = False
+    for server in servers:
+        ok, detail = doctor.check(server)
+        failed |= not ok
+        typer.echo(f"{'ok  ' if ok else 'FAIL'}  {server.id}: {detail}")
+    for name in register.missing_tokens(servers):
+        failed = True
+        typer.echo(f"FAIL  {name} is not set (needed by Codex and Claude for the GitHub MCP)")
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @mcp_app.command("serve")

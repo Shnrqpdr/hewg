@@ -21,24 +21,44 @@ Expected output:
 0.1.0
 ```
 
-## Install the skills in your AI clients
+## Install into your AI clients
 
-forge ships five skills: `forge-plan`, `forge-implement`, `forge-verify`, `forge-review`, and `forge-docs`. Preview, then install:
+`forge install` does two things in Copilot, Claude Code, and Codex:
+
+- copies five skills: `forge-plan`, `forge-implement`, `forge-verify`, `forge-review`, `forge-docs`
+- registers three MCP servers: `forge-standards` (bundled), `github`, and `context7`
+
+Preview, install, then check:
 
 ```bash
 uv run forge install --dry-run
 uv run forge install
+uv run forge mcp doctor
 ```
 
-Expected output (one line per skill and client):
+Expected `doctor` output:
 
 ```
-copilot: install forge-plan -> /Users/you/.copilot/skills
-claude: install forge-plan -> /Users/you/.claude/skills
-codex: install forge-plan -> /Users/you/.agents/skills
+ok    forge-standards: 3 tools
+ok    github: HTTP 401
+ok    context7: HTTP 405
 ```
 
-`--client all` (the default) installs only into clients found on this machine. Use `--client copilot`, `claude`, or `codex` to pick one. forge only writes `forge-*` folders; your other skills are never touched. Re-run after updating forge.
+An HTTP error from a remote server still means it is reachable; `doctor` fails only when a server does not answer or a token variable is missing. Run `uv run forge mcp status` to see what is registered in each client.
+
+What forge changes, and what it leaves alone:
+
+| Item | Behavior |
+|---|---|
+| Skills | Only `forge-*` folders in `~/.copilot/skills`, `~/.claude/skills`, `~/.agents/skills` (Codex). Other skills are never touched. |
+| `forge-standards` | Owned by forge: its command is rewritten on every run. Your other keys on it (tool lists, approval mode) are kept. |
+| `github`, `context7` | Added only if the client has no entry with that name. An existing entry is never changed. |
+| Copilot | Edits `~/.copilot/mcp-config.json`. |
+| Codex | Edits `~/.codex/config.toml`, keeping comments; `forge-standards` tools are auto-approved unless you set another mode. |
+| Claude Code | Uses `claude mcp add-json -s user`. |
+| Tokens | Never written. Codex and Claude read the GitHub token from `GITHUB_PERSONAL_ACCESS_TOKEN`; Copilot signs in on its own. |
+
+`--client all` (the default) only touches clients found on this machine; use `--client copilot`, `claude`, or `codex` to pick one. Re-run `forge install` after updating or moving forge, because `forge-standards` is registered with the Python interpreter that ran the install.
 
 ## Look up standards
 
@@ -71,11 +91,7 @@ applies_to: ["**/*.py"]   # `*` = one folder level, `**` = any depth
 
 ### Use the standards from an AI agent (MCP)
 
-`forge mcp serve standards` runs a read-only MCP server with three tools: `standards_route`, `standards_search`, and `standards_read`. Automatic registration in Copilot, Claude Code, and Codex is coming in `forge install`; until then, point your client at:
-
-```json
-{"command": "uv", "args": ["run", "--project", "/path/to/forge", "forge", "mcp", "serve", "standards"]}
-```
+`forge install` registers `forge-standards`, a read-only MCP server with three tools: `standards_route`, `standards_search`, and `standards_read`. To run it by hand: `uv run forge mcp serve standards`.
 
 ## Develop
 
