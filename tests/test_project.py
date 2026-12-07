@@ -15,6 +15,8 @@ BASELINE = {
     ".forge/reviews/.gitkeep",
     ".pre-commit-config.yaml",
     ".gitignore",
+    ".github/workflows/check.yml",
+    "Makefile",
 }
 
 
@@ -24,6 +26,7 @@ def test_init_creates_baseline_then_changes_nothing(tmp_path):
     first = project.init(root)
     assert {path for path, created in first if created} == BASELINE
     assert "# my-app" in (root / "README.md").read_text()
+    assert "$$1" in (root / "Makefile").read_text()  # template escaping must survive
     assert ".forge/handoff.md" in (root / ".gitignore").read_text().splitlines()
     assert all(not created for _, created in project.init(root))
 
