@@ -110,3 +110,18 @@ def test_serena_installs_with_uv_and_registers(tmp_path):
     assert ["uv", "tool", "install", "-p", "3.13", "serena-agent"] in run.writes()
     assert "--context=codex" in (tmp_path / ".codex/config.toml").read_text()
     assert any(a.startswith("add serena") for a in actions)
+
+
+def test_purge_removes_known_plugins_and_third_party_servers(tmp_path):
+    """Supernova must clear what forge adds so a reinstall starts clean."""
+    run = FakeRunner(listing="ponytail\nponytail@ponytail\ntrailofbits\n")
+    (tmp_path / ".codex").mkdir()
+    (tmp_path / ".codex/config.toml").write_text(
+        '[mcp_servers.github]\nurl = "x"\n[mcp_servers.mine]\ncommand = "y"\n'
+    )
+    actions = plugins.purge("codex", tmp_path, run=run)
+    assert ["codex", "plugin", "remove", "ponytail@ponytail"] in run.writes()
+    assert ["codex", "plugin", "marketplace", "remove", "trailofbits"] in run.writes()
+    assert "remove MCP github from codex" in actions
+    config = (tmp_path / ".codex/config.toml").read_text()
+    assert "github" not in config and "mine" in config
