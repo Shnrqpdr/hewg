@@ -82,7 +82,7 @@ Run these inside any project folder (from this checkout, prefix with `uv run --p
 
 | Command | What it does |
 |---|---|
-| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.forge/research/`, `.forge/reviews/`, `.pre-commit-config.yaml`, and `.gitignore`. Existing files are kept. |
+| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.forge/research/`, `.forge/reviews/`, `.pre-commit-config.yaml`, `.gitignore`, a `Makefile` (`help`, `setup`, `check`), and a GitHub Actions workflow that runs `make check` on push and pull request. Existing files are kept. |
 | `forge plan new add-login` | Creates `.forge/plans/YYYY-MM-DD-add-login.md` from the plan template. |
 | `forge research new pick-orm` | Creates `.forge/research/YYYY-MM-DD-pick-orm.md` (question, sources, evidence, recommendation). |
 | `forge review new auth-pr` | Creates `.forge/reviews/YYYY-MM-DD-auth-pr.md` for a review worth keeping. |
@@ -95,9 +95,11 @@ Expected output of `forge init` in an empty folder:
 create  .forge/plans/.gitkeep
 create  .forge/research/.gitkeep
 create  .forge/reviews/.gitkeep
+create  .github/workflows/check.yml
 create  .gitignore
 create  .pre-commit-config.yaml
 create  AGENTS.md
+create  Makefile
 create  README.md
 create  docs/README.md
 create  docs/adr/README.md
@@ -150,6 +152,7 @@ related: [python-style]   # optional, ids of other standards
 ## Develop
 
 ```bash
+make                        # list targets: setup, check
 uv run pre-commit install   # run ruff and file checks on every commit
 uv run ruff check .         # lint
 uv run pytest               # tests
