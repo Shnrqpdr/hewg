@@ -15,7 +15,7 @@ description: Implement an approved plan or a well-defined change. Use when the u
 ## While writing code
 
 - Choose the simplest solution that meets the requirement: stdlib first, no speculative abstractions.
-- For important behavior (business rules, contracts, data integrity, failure handling), write the failing test first, then the code, then refactor.
+- For important behavior, follow `forge-tdd`. For bugs, follow `forge-debug`.
 - Document new code in the same change (see the `python-docstrings` standard).
 - New ambiguity mid-task: stop and resolve it with `forge-grill`. Do not guess.
 - Before any risky or outward-facing operation, check its level in `forge-guardrails`.
