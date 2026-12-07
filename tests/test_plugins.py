@@ -21,7 +21,7 @@ class FakeRunner:
         return subprocess.CompletedProcess(args, code, stdout, "boom" if code else "")
 
     def writes(self):
-        return [c for c in self.calls if "list" not in c]
+        return [c for c in self.calls if "list" not in c and "--version" not in c]
 
 
 def test_claude_commands_are_exact(tmp_path):
@@ -125,3 +125,16 @@ def test_purge_removes_known_plugins_and_third_party_servers(tmp_path):
     assert "remove MCP github from codex" in actions
     config = (tmp_path / ".codex/config.toml").read_text()
     assert "github" not in config and "mine" in config
+
+
+def test_broken_cli_gives_one_skip_line(tmp_path):
+    """A stub on PATH (VS Code's copilot shim) must not flood the output with skips."""
+    run = FakeRunner(failing=["--version"])
+    actions = plugins.install("copilot", ["default"], tmp_path, run=run)
+    assert actions == ["skip plugins: the copilot CLI is missing or not working"]
+    assert plugins.status("copilot", tmp_path, run=run) == [
+        "*\t-\tskip: the copilot CLI is missing or not working"
+    ]
+    assert plugins.purge("copilot", tmp_path, run=run) == [
+        "skip plugins: the copilot CLI is missing or not working"
+    ]

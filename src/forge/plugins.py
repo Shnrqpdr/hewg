@@ -129,6 +129,24 @@ def _output(run: Runner, args: list[str]) -> str:
     return result.stdout if result.returncode == 0 else ""
 
 
+def _works(client: str, run: Runner) -> bool:
+    """Tell whether ``client``'s CLI runs, not only whether something with its name is on PATH.
+
+    A stub can sit on PATH (VS Code ships a ``copilot`` shim) and fail every command.
+
+    Args:
+        client: CLI name.
+        run: Command runner.
+
+    Returns:
+        True when ``<client> --version`` exits 0.
+    """
+    try:
+        return run([client, "--version"], **_CAPTURE).returncode == 0
+    except OSError:
+        return False
+
+
 def _error(result: subprocess.CompletedProcess) -> str:
     """Return the last line a failing command printed, for a one-line ``skip`` reason."""
     text = (result.stderr or result.stdout or f"exit {result.returncode}").strip()
@@ -156,8 +174,8 @@ def install(
     """
     if not groups:
         return []
-    if run is subprocess.run and shutil.which(client) is None:
-        return [f"skip plugins: the {client} CLI is not on PATH"]
+    if not _works(client, run):
+        return [f"skip plugins: the {client} CLI is missing or not working"]
     # shortcut: presence is a substring match on each CLI's list output, whose format is
     # undocumented; switch to `--json` once all three clients support it.
     marketplaces = _output(run, [client, "plugin", "marketplace", "list"])
@@ -308,8 +326,8 @@ def status(client: str, home: Path, run: Runner = subprocess.run) -> list[str]:
     Returns:
         Lines of ``plugin-id<TAB>state``.
     """
-    if run is subprocess.run and shutil.which(client) is None:
-        return [f"*\tskip: the {client} CLI is not on PATH"]
+    if not _works(client, run):
+        return [f"*\t-\tskip: the {client} CLI is missing or not working"]
     installed = _output(run, [client, "plugin", "list"])
     lines = []
     for plugin in PLUGINS:
@@ -326,7 +344,7 @@ def status(client: str, home: Path, run: Runner = subprocess.run) -> list[str]:
             if shutil.which(entry["command"]) is None:
                 state += f" (warning: {entry['command']} not on PATH)"
             lines.append(f"lsp:{name}\tdefault\t{state}")
-        lines.append(f"skills disabled by forge\tdefault\t{', '.join(COPILOT_DISABLED_SKILLS)}")
+        lines.append(f"skills forge disables\tdefault\t{', '.join(COPILOT_DISABLED_SKILLS)}")
         lines.append("note\t-\tplugin hooks run only in folders you have trusted in copilot")
     return lines
 
@@ -357,7 +375,9 @@ def purge(
             if result.returncode != 0:
                 actions[-1] = f"skip {label}: {_error(result)}"
 
-    if run is not subprocess.run or shutil.which(client):
+    if not _works(client, run):
+        actions.append(f"skip plugins: the {client} CLI is missing or not working")
+    else:
         installed = _output(run, [client, "plugin", "list"])
         marketplaces = _output(run, [client, "plugin", "marketplace", "list"])
         for plugin in PLUGINS:
