@@ -8,7 +8,7 @@ import typer
 
 from forge import denylist as denylist_module
 from forge import docs_check as docs_check_module
-from forge import guidance, project, standards
+from forge import guidance, plugins, project, standards
 from forge.install import install_agents, install_instructions, install_skills, select_clients
 from forge.mcp import register, registry
 
@@ -17,6 +17,7 @@ plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans."
 docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
 standards_app = typer.Typer(no_args_is_help=True, help="Look up coding and docs standards.")
 mcp_app = typer.Typer(no_args_is_help=True, help="Register and check MCP servers.")
+plugins_app = typer.Typer(no_args_is_help=True, help="Show community plugin groups and state.")
 research_app = typer.Typer(no_args_is_help=True, help="Create research notes.")
 review_app = typer.Typer(no_args_is_help=True, help="Create review reports.")
 app.add_typer(plan_app, name="plan")
@@ -25,6 +26,7 @@ app.add_typer(review_app, name="review")
 app.add_typer(docs_app, name="docs")
 app.add_typer(standards_app, name="standards")
 app.add_typer(mcp_app, name="mcp")
+app.add_typer(plugins_app, name="plugins")
 
 
 def _print_version(value: bool) -> None:
@@ -64,10 +66,16 @@ def init(path: Annotated[Path, typer.Argument(help="Project folder.")] = Path(".
 def install(
     client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
     dry_run: Annotated[bool, typer.Option(help="Show what would change; write nothing.")] = False,
+    plugin_groups: Annotated[
+        str | None,
+        typer.Option("--plugins", help="Extra plugin groups: security, frontend, code-intel."),
+    ] = None,
+    no_plugins: Annotated[bool, typer.Option(help="Install no community plugins.")] = False,
 ) -> None:
-    """Install forge skills and guidance, and register MCP servers in AI clients."""
+    """Install forge skills, agents, and guidance, plugins, and MCP servers in AI clients."""
     home = Path.home()
     try:
+        groups = plugins.parse_groups(plugin_groups, enabled=not no_plugins)
         clients = select_clients(client, home)
     except ValueError as error:
         typer.echo(str(error), err=True)
@@ -96,6 +104,12 @@ def install(
                 typer.echo(f"{c.name}: {prefix}{action}")
         except register.RegistrationError as error:
             typer.echo(f"{c.name}: MCP registration failed: {error}", err=True)
+            failed = True
+        try:
+            for action in plugins.install(c.name, groups, home, dry_run=dry_run):
+                typer.echo(f"{c.name}: {prefix}{action}")
+        except register.RegistrationError as error:
+            typer.echo(f"{c.name}: plugins failed: {error}", err=True)
             failed = True
     for name in register.missing_tokens(registry.servers()):
         typer.echo(f"note: set {name} in your shell so Codex and Claude can use the GitHub MCP")
@@ -230,6 +244,25 @@ def mcp_doctor() -> None:
         typer.echo(f"FAIL  {name} is not set (needed by Codex and Claude for the GitHub MCP)")
     if failed:
         raise typer.Exit(code=1)
+
+
+@plugins_app.command("list")
+def plugins_list() -> None:
+    """Show the plugin groups and what each one installs."""
+    for group in plugins.GROUPS:
+        members = [p.id for p in plugins.PLUGINS if p.group == group]
+        if group == "code-intel":
+            members = ["serena (MCP server, installed with uv)"]
+        typer.echo(f"{group}{' (always)' if group == 'default' else ''}: {', '.join(members)}")
+
+
+@plugins_app.command("status")
+def plugins_status() -> None:
+    """Show each plugin's state in every client found."""
+    home = Path.home()
+    for c in select_clients("all", home):
+        for line in plugins.status(c.name, home):
+            typer.echo(f"{c.name}\t{line}")
 
 
 @mcp_app.command("serve")

@@ -40,6 +40,7 @@ uv run forge --version
 - installs four custom agents: `forge-planner`, `forge-implementer`, `forge-reviewer` (read-only), `forge-explorer` (read-only)
 - writes an always-on guidance block (workflow order, skill routing, guardrails) into `~/.copilot/copilot-instructions.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`
 - registers three MCP servers: `forge-standards` (bundled), `github`, and `context7`
+- installs community plugins through each client's own CLI (see [Community plugins](#community-plugins))
 
 Preview, install, then check (drop `uv run` if you installed with `uv tool install`):
 
@@ -75,6 +76,25 @@ What forge changes, and what it leaves alone:
 | Tokens | Never written. Codex and Claude read the GitHub token from `GITHUB_PERSONAL_ACCESS_TOKEN`; Copilot signs in on its own. |
 
 `--client all` (the default) only touches clients found on this machine; use `--client copilot`, `claude`, or `codex` to pick one. Re-run `forge install` after updating or moving forge, because `forge-standards` is registered with the Python interpreter that ran the install.
+
+### Community plugins
+
+`forge install` always adds the `default` group. Add others with `--plugins security,frontend`, or skip all with `--no-plugins`. `forge plugins list` shows the groups; `forge plugins status` shows each plugin per client.
+
+| Group | Installs |
+|---|---|
+| `default` | `ponytail`, Anthropic `document-skills`, and from `anthropics/claude-plugins-official`: `pyright-lsp`, `typescript-lsp`, `security-guidance` |
+| `security` | Trail of Bits `agentic-actions-auditor`, `property-based-testing`, `mutation-testing` |
+| `frontend` | Vercel `agent-browser` |
+| `code-intel` | Serena MCP server: `uv tool install -p 3.13 serena-agent`, then registered in each client |
+
+forge only adds: it never updates or removes a plugin you already have, and a client that cannot install one shows `skip` with its error. In Copilot:
+
+- the `claude-plugins-official` plugins are skipped (Copilot rejects that marketplace); forge writes `pyright` and `typescript` entries into `~/.copilot/lsp-config.json` instead, keeping your other entries;
+- after `document-skills`, forge runs `copilot skill disable` for the 15 non-document skills Copilot loads with it (`copilot skill disable` is global by name);
+- ponytail loads as skills only, and plugin hooks run only in folders you trusted.
+
+forge does not install `pyright-langserver` or `typescript-language-server`; `forge plugins status` warns when they are missing. Plugins run code from their upstream repos: review the list before installing, and use `--no-plugins` if in doubt.
 
 ## Start or tidy a project
 
