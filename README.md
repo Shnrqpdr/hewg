@@ -34,9 +34,10 @@ uv run forge --version
 
 ## Install into your AI clients
 
-`forge install` does two things in Copilot, Claude Code, and Codex:
+`forge install` does these things in Copilot, Claude Code, and Codex:
 
-- copies five skills: `forge-plan`, `forge-implement`, `forge-verify`, `forge-review`, `forge-docs`
+- copies the `forge-*` skills (run `ls src/forge/assets/skills` for the list)
+- writes an always-on guidance block (workflow order, skill routing, guardrails) into `~/.copilot/copilot-instructions.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`
 - registers three MCP servers: `forge-standards` (bundled), `github`, and `context7`
 
 Preview, install, then check (drop `uv run` if you installed with `uv tool install`):
@@ -61,6 +62,7 @@ What forge changes, and what it leaves alone:
 
 | Item | Behavior |
 |---|---|
+| Guidance | Only the text between `<!-- forge:begin -->` and `<!-- forge:end -->`. Text outside the block is never touched; a broken block (begin without end) is reported and the file left as is. |
 | Skills | Only `forge-*` folders in `~/.copilot/skills`, `~/.claude/skills`, `~/.agents/skills` (Codex). Other skills are never touched. |
 | `forge-standards` | Owned by forge: its command is rewritten on every run. Your other keys on it (tool lists, approval mode) are kept. |
 | `github`, `context7` | Added only if the client has no entry with that name. An existing entry is never changed. |

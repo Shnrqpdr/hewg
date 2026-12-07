@@ -8,7 +8,7 @@ import typer
 
 from forge import denylist as denylist_module
 from forge import docs_check as docs_check_module
-from forge import project, standards
+from forge import guidance, project, standards
 from forge.install import install_skills, select_clients
 from forge.mcp import register, registry
 
@@ -61,7 +61,7 @@ def install(
     client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
     dry_run: Annotated[bool, typer.Option(help="Show what would change; write nothing.")] = False,
 ) -> None:
-    """Install forge skills and register MCP servers in AI clients."""
+    """Install forge skills and guidance, and register MCP servers in AI clients."""
     home = Path.home()
     try:
         clients = select_clients(client, home)
@@ -76,6 +76,12 @@ def install(
     for c in clients:
         for action in install_skills(c, home, dry_run=dry_run):
             typer.echo(f"{c.name}: {prefix}{action}")
+        try:
+            for action in guidance.install(c.name, home, dry_run=dry_run):
+                typer.echo(f"{c.name}: {prefix}{action}")
+        except ValueError as error:
+            typer.echo(f"{c.name}: guidance not written: {error}", err=True)
+            failed = True
         try:
             for action in register.WRITERS[c.name](registry.servers(), home, dry_run=dry_run):
                 typer.echo(f"{c.name}: {prefix}{action}")
