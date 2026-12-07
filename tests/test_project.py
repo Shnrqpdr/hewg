@@ -1,3 +1,4 @@
+import re
 import sys
 from datetime import date
 
@@ -10,6 +11,10 @@ BASELINE = {
     "README.md",
     "docs/README.md",
     "docs/adr/README.md",
+    "docs/CONTRIBUTING.md",
+    "docs/SECURITY.md",
+    "docs/GLOSSARY.md",
+    ".forge-version",
     ".forge/plans/.gitkeep",
     ".forge/research/.gitkeep",
     ".forge/reviews/.gitkeep",
@@ -102,3 +107,31 @@ def test_new_artifact_dated_and_never_overwrites(tmp_path, kind, folder):
     assert "Pick orm" in path.read_text()
     with pytest.raises(FileExistsError):
         project.new_artifact(tmp_path, kind, "pick-orm", today=date(2026, 1, 2))
+
+
+@pytest.mark.parametrize(
+    ("pin", "current", "too_old"),
+    [
+        ("0.3.0", "0.2.9", True),
+        ("0.3.0", "0.3.0", False),
+        ("0.3.0", "0.3.1.dev2+gabc", False),
+        (None, "0.0.1", False),
+    ],
+)
+def test_version_problem(tmp_path, pin, current, too_old):
+    """A project pin stops an older forge; equal, newer, or no pin pass."""
+    if pin:
+        (tmp_path / ".forge-version").write_text(pin + "\n")
+    assert (project.version_problem(tmp_path, current) is not None) is too_old
+
+
+def test_init_writes_release_version(tmp_path):
+    project.init(tmp_path)
+    assert re.fullmatch(r"\d+\.\d+\.\d+\n", (tmp_path / ".forge-version").read_text())
+
+
+def test_docs_check_requires_router_entry(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/README.md").write_text("# Docs\n\nNothing here.\n")
+    (tmp_path / "docs/GLOSSARY.md").write_text("# Glossary\n\nTerms.\n")
+    assert docs_check.check(tmp_path) == ["docs/README.md: no router entry for GLOSSARY.md"]

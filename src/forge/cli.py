@@ -17,6 +17,7 @@ plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans."
 docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
 standards_app = typer.Typer(no_args_is_help=True, help="Look up coding and docs standards.")
 mcp_app = typer.Typer(no_args_is_help=True, help="Register and check MCP servers.")
+self_app = typer.Typer(no_args_is_help=True, help="Manage the forge installation.")
 plugins_app = typer.Typer(no_args_is_help=True, help="Show community plugin groups and state.")
 research_app = typer.Typer(no_args_is_help=True, help="Create research notes.")
 review_app = typer.Typer(no_args_is_help=True, help="Create review reports.")
@@ -27,6 +28,7 @@ app.add_typer(docs_app, name="docs")
 app.add_typer(standards_app, name="standards")
 app.add_typer(mcp_app, name="mcp")
 app.add_typer(plugins_app, name="plugins")
+app.add_typer(self_app, name="self")
 
 
 def _print_version(value: bool) -> None:
@@ -130,6 +132,10 @@ def check() -> None:
     Commands come from [tool.forge] checks in pyproject.toml, or default to ruff and pytest.
     """
     root = Path.cwd()
+    problem = project.version_problem(root, version("forge"))
+    if problem:
+        typer.echo(problem, err=True)
+        raise typer.Exit(code=1)
     code = project.run_checks(root, project.check_commands(root), echo=typer.echo)
     if code:
         raise typer.Exit(code=code)
@@ -148,6 +154,18 @@ def _new(kind: str, slug: str) -> None:
     except (ValueError, FileExistsError) as error:
         typer.echo(f"cannot create {kind}: {error}", err=True)
         raise typer.Exit(code=1) from None
+
+
+@self_app.command("update")
+def self_update() -> None:
+    """Upgrade forge with uv, then re-run forge install with the new version."""
+    import subprocess
+
+    for command in (["uv", "tool", "upgrade", "forge"], ["forge", "install"]):
+        typer.echo(f"$ {' '.join(command)}")
+        code = subprocess.run(command).returncode
+        if code:
+            raise typer.Exit(code=code)
 
 
 @plan_app.command("new")

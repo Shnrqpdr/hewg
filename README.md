@@ -19,6 +19,8 @@ Expected output (the version comes from the latest git tag):
 0.1.0
 ```
 
+A project can require a minimum forge with a `.forge-version` file holding a bare version (`forge init` writes the current one). `forge check` stops when forge is older, and agents are told to stop too. Update with `forge self update`, which runs `uv tool upgrade forge` and then `forge install`.
+
 Pin a release with `git+ssh://git@github.com/Shnrqpdr/forge@v0.1.0`. To update, run `uv tool upgrade forge`, then `forge install` again. A build from an untagged commit gets a dev version such as `0.1.1.dev3+g1a2b3c4`.
 
 To cut a release, tag a commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
@@ -102,12 +104,12 @@ Run these inside any project folder (from this checkout, prefix with `uv run --p
 
 | Command | What it does |
 |---|---|
-| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.forge/research/`, `.forge/reviews/`, `.pre-commit-config.yaml`, `.gitignore`, a `Makefile` (`help`, `setup`, `check`), and a GitHub Actions workflow that runs `make check` on push and pull request. Existing files are kept. |
+| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/CONTRIBUTING.md`, `docs/SECURITY.md`, `docs/GLOSSARY.md`, `docs/adr/`, `.forge-version`, `.forge/plans/`, `.forge/research/`, `.forge/reviews/`, `.pre-commit-config.yaml`, `.gitignore`, a `Makefile` (`help`, `setup`, `check`), and a GitHub Actions workflow that runs `make check` on push and pull request. Existing files are kept. |
 | `forge plan new add-login` | Creates `.forge/plans/YYYY-MM-DD-add-login.md` from the plan template. |
 | `forge research new pick-orm` | Creates `.forge/research/YYYY-MM-DD-pick-orm.md` (question, sources, evidence, recommendation). |
 | `forge review new auth-pr` | Creates `.forge/reviews/YYYY-MM-DD-auth-pr.md` for a review worth keeping. |
 | `forge check` | Runs `ruff check`, `ruff format --check`, and `pytest`, stopping at the first failure. |
-| `forge docs check` | Fails on a missing `docs/README.md`, broken relative links, or empty sections. |
+| `forge docs check` | Fails on a missing `docs/README.md`, a `CONTRIBUTING.md`, `SECURITY.md`, or `GLOSSARY.md` in `docs/` without a router entry, broken relative links, or empty sections. |
 
 Expected output of `forge init` in an empty folder:
 
@@ -115,13 +117,17 @@ Expected output of `forge init` in an empty folder:
 create  .forge/plans/.gitkeep
 create  .forge/research/.gitkeep
 create  .forge/reviews/.gitkeep
+create  .forge-version
 create  .github/workflows/check.yml
 create  .gitignore
 create  .pre-commit-config.yaml
 create  AGENTS.md
 create  Makefile
 create  README.md
+create  docs/CONTRIBUTING.md
+create  docs/GLOSSARY.md
 create  docs/README.md
+create  docs/SECURITY.md
 create  docs/adr/README.md
 ```
 
