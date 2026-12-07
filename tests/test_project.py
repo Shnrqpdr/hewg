@@ -11,6 +11,8 @@ BASELINE = {
     "docs/README.md",
     "docs/adr/README.md",
     ".forge/plans/.gitkeep",
+    ".forge/research/.gitkeep",
+    ".forge/reviews/.gitkeep",
     ".pre-commit-config.yaml",
     ".gitignore",
 }
@@ -87,3 +89,13 @@ def test_docs_check_allows_subsections_and_anchors(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/README.md").write_text("# Docs\n\n## Part\n\n### Detail\n\n[top](#docs)\n")
     assert docs_check.check(tmp_path) == []
+
+
+@pytest.mark.parametrize(("kind", "folder"), [("research", "research"), ("review", "reviews")])
+def test_new_artifact_dated_and_never_overwrites(tmp_path, kind, folder):
+    """Research and review files follow the plan naming and never clobber."""
+    path = project.new_artifact(tmp_path, kind, "pick-orm", today=date(2026, 1, 2))
+    assert path == tmp_path / f".forge/{folder}/2026-01-02-pick-orm.md"
+    assert "Pick orm" in path.read_text()
+    with pytest.raises(FileExistsError):
+        project.new_artifact(tmp_path, kind, "pick-orm", today=date(2026, 1, 2))

@@ -1,4 +1,4 @@
-"""Project-level commands: ``init``, ``plan new``, and ``check``."""
+"""Project-level commands: ``init``, ``plan``/``research``/``review new``, and ``check``."""
 
 import re
 import shlex
@@ -41,34 +41,43 @@ def init(root: Path) -> list[tuple[str, bool]]:
     return results
 
 
-def new_plan(root: Path, slug: str, today: date | None = None) -> Path:
-    """Create ``.forge/plans/YYYY-MM-DD-<slug>.md`` from the plan template.
+FOLDERS = {"plan": "plans", "research": "research", "review": "reviews"}
+
+
+def new_artifact(root: Path, kind: str, slug: str, today: date | None = None) -> Path:
+    """Create ``.forge/<folder>/YYYY-MM-DD-<slug>.md`` from the ``kind`` template.
 
     Args:
         root: Project folder.
+        kind: ``plan``, ``research``, or ``review``.
         slug: Lowercase words joined by hyphens, e.g. ``add-login``.
         today: Date for the file name; defaults to today.
 
     Returns:
-        Path of the new plan.
+        Path of the new file.
 
     Raises:
         ValueError: If the slug is malformed.
-        FileExistsError: If a plan with that name already exists.
+        FileExistsError: If a file with that name already exists.
     """
     if not SLUG.match(slug):
         raise ValueError(f"invalid slug {slug!r}: use lowercase words joined by hyphens")
     today = today or date.today()
-    path = root / ".forge" / "plans" / f"{today.isoformat()}-{slug}.md"
+    path = root / ".forge" / FOLDERS[kind] / f"{today.isoformat()}-{slug}.md"
     if path.exists():
         raise FileExistsError(path)
-    template = (TEMPLATES / "plan.md").read_text(encoding="utf-8")
+    template = (TEMPLATES / f"{kind}.md").read_text(encoding="utf-8")
     text = Template(template).safe_substitute(
         title=slug.replace("-", " ").capitalize(), date=today.isoformat()
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def new_plan(root: Path, slug: str, today: date | None = None) -> Path:
+    """Create a dated plan file; see ``new_artifact``."""
+    return new_artifact(root, "plan", slug, today)
 
 
 def check_commands(root: Path) -> list[str]:

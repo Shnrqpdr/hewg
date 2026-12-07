@@ -19,3 +19,5 @@ One line per finding, most severe first:
 `[bug|security|test|simplify|plan|docs] path:line — problem → fix`
 
 Skip style nits a linter would catch. If there are no findings, say so in one line.
+
+For a review worth keeping (a large PR, an audit), also write it to a file with `forge review new <slug>` (`.forge/reviews/YYYY-MM-DD-<slug>.md`).
