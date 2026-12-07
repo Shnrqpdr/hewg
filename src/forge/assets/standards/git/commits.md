@@ -2,6 +2,9 @@
 id: git-commits
 description: Commit message format and commit scope.
 applies_to: ["**"]
+topics: [git]
+category: standard
+related: []
 ---
 # Commits
 

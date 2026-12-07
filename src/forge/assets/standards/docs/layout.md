@@ -2,6 +2,9 @@
 id: docs-layout
 description: Structure and tone for README files and the docs folder.
 applies_to: ["**/README.md", "docs/**"]
+topics: [docs]
+category: standard
+related: [python-docstrings]
 ---
 # Docs layout
 

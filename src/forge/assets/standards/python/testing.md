@@ -2,6 +2,9 @@
 id: python-testing
 description: What to test, at which level, and how to structure pytest tests.
 applies_to: ["tests/**", "**/test_*.py"]
+topics: [python, testing]
+category: standard
+related: [python-style]
 ---
 # Testing
 

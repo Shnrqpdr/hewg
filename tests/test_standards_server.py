@@ -21,7 +21,13 @@ async def _session_calls():
 def test_standards_server_round_trip_over_stdio():
     """Proves agents can start the server, route a path, and read a standard."""
     tools, routed, body, missing = anyio.run(_session_calls)
-    assert set(tools) == {"standards_route", "standards_search", "standards_read"}
+    assert set(tools) == {
+        "standards_route",
+        "standards_search",
+        "standards_read",
+        "standards_info",
+        "standards_related",
+    }
     assert all(t.annotations.read_only_hint for t in tools.values())
     ids = {item["id"] for item in routed.structured_content["result"]}
     assert "python-style" in ids

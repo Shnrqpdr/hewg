@@ -3,7 +3,7 @@ import tomllib
 import pytest
 import yaml
 
-from forge import install
+from forge import install, standards
 
 CLAUDE = install.CLIENTS["claude"]
 
@@ -101,3 +101,17 @@ def test_install_agents_owns_only_forge_files(tmp_path):
     install.install_agents(CLAUDE, tmp_path)
     assert not (folder / "forge-old.md").exists()
     assert (folder / "mine.md").read_text() == "keep"
+
+
+def test_install_instructions_one_file_per_standard(tmp_path):
+    """Copilot applies each standard by path; stale forge files go, other folders stay."""
+    root = tmp_path / ".copilot/instructions"
+    (root / "forge").mkdir(parents=True)
+    (root / "forge/old.instructions.md").write_text("stale")
+    (root / "mine").mkdir()
+    (root / "mine/a.instructions.md").write_text("keep")
+    install.install_instructions(tmp_path)
+    style = (root / "forge/python-style.instructions.md").read_text()
+    assert yaml.safe_load(style.split("---\n")[1]) == {"applyTo": "**/*.py"}
+    assert len(list((root / "forge").iterdir())) == len(standards.load_all())
+    assert (root / "mine/a.instructions.md").read_text() == "keep"
