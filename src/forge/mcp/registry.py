@@ -45,3 +45,18 @@ def servers() -> list[Server]:
         Server("github", url="https://api.githubcopilot.com/mcp/", token_env=GITHUB_TOKEN_ENV),
         Server("context7", url="https://mcp.context7.com/mcp"),
     ]
+
+
+def serena(context: str) -> Server:
+    """Return the Serena MCP server with the client context its docs recommend.
+
+    Serena is third-party (GPL-3.0): forge installs it with uv and registers it, never
+    vendors it, and never rewrites an entry that already exists.
+
+    Args:
+        context: Serena context for the client, e.g. ``claude-code``.
+    """
+    return Server(
+        "serena",
+        command=["serena", "start-mcp-server", "--project-from-cwd", f"--context={context}"],
+    )
