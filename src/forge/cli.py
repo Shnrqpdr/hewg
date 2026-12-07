@@ -17,7 +17,11 @@ plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans."
 docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
 standards_app = typer.Typer(no_args_is_help=True, help="Look up coding and docs standards.")
 mcp_app = typer.Typer(no_args_is_help=True, help="Register and check MCP servers.")
+research_app = typer.Typer(no_args_is_help=True, help="Create research notes.")
+review_app = typer.Typer(no_args_is_help=True, help="Create review reports.")
 app.add_typer(plan_app, name="plan")
+app.add_typer(research_app, name="research")
+app.add_typer(review_app, name="review")
 app.add_typer(docs_app, name="docs")
 app.add_typer(standards_app, name="standards")
 app.add_typer(mcp_app, name="mcp")
@@ -115,14 +119,36 @@ def check() -> None:
     typer.echo("all checks passed")
 
 
+def _new(kind: str, slug: str) -> None:
+    """Create a dated ``kind`` file and print its path, or exit 1 with the reason.
+
+    Args:
+        kind: ``plan``, ``research``, or ``review``.
+        slug: Short name, e.g. ``add-login``.
+    """
+    try:
+        typer.echo(project.new_artifact(Path.cwd(), kind, slug))
+    except (ValueError, FileExistsError) as error:
+        typer.echo(f"cannot create {kind}: {error}", err=True)
+        raise typer.Exit(code=1) from None
+
+
 @plan_app.command("new")
 def plan_new(slug: Annotated[str, typer.Argument(help="Short plan name, e.g. add-login.")]) -> None:
     """Create a dated plan file from the template."""
-    try:
-        typer.echo(project.new_plan(Path.cwd(), slug))
-    except (ValueError, FileExistsError) as error:
-        typer.echo(f"cannot create plan: {error}", err=True)
-        raise typer.Exit(code=1) from None
+    _new("plan", slug)
+
+
+@research_app.command("new")
+def research_new(slug: Annotated[str, typer.Argument(help="Short name, e.g. pick-orm.")]) -> None:
+    """Create a dated research file in .forge/research/."""
+    _new("research", slug)
+
+
+@review_app.command("new")
+def review_new(slug: Annotated[str, typer.Argument(help="Short name, e.g. auth-pr.")]) -> None:
+    """Create a dated review file in .forge/reviews/."""
+    _new("review", slug)
 
 
 @docs_app.command("check")

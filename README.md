@@ -81,8 +81,10 @@ Run these inside any project folder (from this checkout, prefix with `uv run --p
 
 | Command | What it does |
 |---|---|
-| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.pre-commit-config.yaml`, and `.gitignore`. Existing files are kept. |
+| `forge init` | Adds `AGENTS.md`, `README.md`, `docs/README.md`, `docs/adr/`, `.forge/plans/`, `.forge/research/`, `.forge/reviews/`, `.pre-commit-config.yaml`, and `.gitignore`. Existing files are kept. |
 | `forge plan new add-login` | Creates `.forge/plans/YYYY-MM-DD-add-login.md` from the plan template. |
+| `forge research new pick-orm` | Creates `.forge/research/YYYY-MM-DD-pick-orm.md` (question, sources, evidence, recommendation). |
+| `forge review new auth-pr` | Creates `.forge/reviews/YYYY-MM-DD-auth-pr.md` for a review worth keeping. |
 | `forge check` | Runs `ruff check`, `ruff format --check`, and `pytest`, stopping at the first failure. |
 | `forge docs check` | Fails on a missing `docs/README.md`, broken relative links, or empty sections. |
 
@@ -90,6 +92,8 @@ Expected output of `forge init` in an empty folder:
 
 ```
 create  .forge/plans/.gitkeep
+create  .forge/research/.gitkeep
+create  .forge/reviews/.gitkeep
 create  .gitignore
 create  .pre-commit-config.yaml
 create  AGENTS.md
