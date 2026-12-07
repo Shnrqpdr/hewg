@@ -8,7 +8,7 @@ description: Write an implementation plan before coding. Use when the user asks 
 ## Steps
 
 1. Read the repository context: `AGENTS.md`, `README.md`, `docs/README.md`, and the code the change touches.
-2. List what you do not know. For every open design choice, ask the user, offering a recommended option and the trade-off. Never guess a default.
+2. If any design choice is open, resolve it with the user through `forge-grill`. Never guess a default.
 3. Before adding a task, ask whether it needs to exist, and reuse existing patterns before inventing new ones.
 4. Look up standards for the files you expect to touch with the `forge-standards` MCP (`standards_route`, then `standards_read`) or `forge standards route <paths>`.
 5. Create the plan file with `forge plan new <slug>` (it writes `.forge/plans/YYYY-MM-DD-<slug>.md`), then fill in these sections:
