@@ -20,6 +20,8 @@ def test_render_keeps_text_around_block():
     text = f"before\n{guidance.BEGIN}\nold\n{guidance.END}\nafter\n"
     assert guidance.render(text, "new") == f"before\n{guidance.BEGIN}\nnew\n{guidance.END}\nafter\n"
     assert guidance.remove(text) == "before\nafter\n"
+    assert guidance.remove(guidance.render("# Mine\n", "x")) == "# Mine\n"
+    assert guidance.remove(guidance.render("", "x")) == ""
 
 
 def test_malformed_block_raises_and_leaves_file(tmp_path):

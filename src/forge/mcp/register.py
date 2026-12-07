@@ -226,6 +226,41 @@ def registered(client: str, server_id: str, home: Path, run: Runner = subprocess
     raise ValueError(f"unknown client {client!r}")
 
 
+def unregister(
+    client: str, server_id: str, home: Path, dry_run: bool = False, run: Runner = subprocess.run
+) -> list[str]:
+    """Remove ``server_id`` from ``client``'s MCP config, keeping every other entry.
+
+    Args:
+        client: ``copilot``, ``codex``, or ``claude``.
+        server_id: Server id to remove.
+        home: User home folder.
+        dry_run: Report without changing anything.
+        run: Command runner for Claude, replaceable in tests.
+
+    Returns:
+        One action line, or none when the server was not registered.
+    """
+    if not registered(client, server_id, home, run=run):
+        return []
+    action = [f"remove MCP {server_id} from {client}"]
+    if dry_run:
+        return action
+    if client == "copilot":
+        path = home / ".copilot" / "mcp-config.json"
+        config = json.loads(path.read_text(encoding="utf-8"))
+        del config["mcpServers"][server_id]
+        _write_atomic(path, json.dumps(config, indent=2) + "\n")
+    elif client == "codex":
+        path = home / ".codex" / "config.toml"
+        doc = tomlkit.parse(path.read_text(encoding="utf-8"))
+        del doc["mcp_servers"][server_id]
+        _write_atomic(path, tomlkit.dumps(doc))
+    else:
+        run(["claude", "mcp", "remove", "-s", "user", server_id], capture_output=True, text=True)
+    return action
+
+
 WRITERS = {"copilot": register_copilot, "codex": register_codex, "claude": register_claude}
 
 

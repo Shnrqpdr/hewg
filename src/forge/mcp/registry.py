@@ -44,6 +44,7 @@ def servers() -> list[Server]:
         ),
         Server("github", url="https://api.githubcopilot.com/mcp/", token_env=GITHUB_TOKEN_ENV),
         Server("context7", url="https://mcp.context7.com/mcp"),
+        Server("markitdown", command=["uvx", "markitdown-mcp"]),
     ]
 
 

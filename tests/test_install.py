@@ -1,9 +1,11 @@
+import json
 import tomllib
 
 import pytest
 import yaml
 
-from forge import install, standards
+from forge import guidance, install, plugins, standards
+from forge.mcp import register, registry
 
 CLAUDE = install.CLIENTS["claude"]
 
@@ -115,3 +117,44 @@ def test_install_instructions_one_file_per_standard(tmp_path):
     assert yaml.safe_load(style.split("---\n")[1]) == {"applyTo": "**/*.py"}
     assert len(list((root / "forge").iterdir())) == len(standards.load_all())
     assert (root / "mine/a.instructions.md").read_text() == "keep"
+
+
+def test_uninstall_removes_only_what_forge_owns(tmp_path):
+    """Uninstall must leave every user-owned skill, agent, instruction, and MCP entry."""
+    copilot = install.CLIENTS["copilot"]
+    root = tmp_path / ".copilot"
+    (root / "skills/mine").mkdir(parents=True)
+    (root / "agents").mkdir()
+    (root / "agents/mine.agent.md").write_text("keep")
+    (root / "instructions/mine").mkdir(parents=True)
+    (root / "copilot-instructions.md").write_text("# Mine\n")
+    (root / "mcp-config.json").write_text('{"mcpServers": {"mine": {"command": "x"}}}')
+    (root / "lsp-config.json").write_text('{"lspServers": {"rust": {"command": "ra"}}}')
+    install.install_skills(copilot, tmp_path)
+    install.install_agents(copilot, tmp_path)
+    install.install_instructions(tmp_path)
+    guidance.install("copilot", tmp_path)
+    register.register_copilot(registry.servers(), tmp_path)
+    plugins.write_copilot_lsp(tmp_path)
+
+    install.uninstall(copilot, tmp_path)
+
+    assert sorted(p.name for p in (root / "skills").iterdir()) == ["mine"]
+    assert sorted(p.name for p in (root / "agents").iterdir()) == ["mine.agent.md"]
+    assert sorted(p.name for p in (root / "instructions").iterdir()) == ["mine"]
+    assert (root / "copilot-instructions.md").read_text() == "# Mine\n"
+    servers = json.loads((root / "mcp-config.json").read_text())["mcpServers"]
+    assert "forge-standards" not in servers and {"mine", "github"} <= set(servers)
+    assert json.loads((root / "lsp-config.json").read_text())["lspServers"] == {
+        "rust": {"command": "ra"}
+    }
+
+
+def test_uninstall_codex_keeps_other_servers(tmp_path):
+    codex = install.CLIENTS["codex"]
+    (tmp_path / ".codex").mkdir()
+    (tmp_path / ".codex/config.toml").write_text('# mine\n[mcp_servers.mine]\ncommand = "x"\n')
+    register.register_codex(registry.servers(), tmp_path)
+    install.uninstall(codex, tmp_path)
+    config = (tmp_path / ".codex/config.toml").read_text()
+    assert "forge-standards" not in config and "# mine" in config and "mcp_servers.mine" in config

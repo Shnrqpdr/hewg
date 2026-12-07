@@ -41,7 +41,7 @@ uv run forge --version
 - copies the `forge-*` skills (run `ls src/forge/assets/skills` for the list)
 - installs four custom agents: `forge-planner`, `forge-implementer`, `forge-reviewer` (read-only), `forge-explorer` (read-only)
 - writes an always-on guidance block (workflow order, skill routing, guardrails) into `~/.copilot/copilot-instructions.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`
-- registers three MCP servers: `forge-standards` (bundled), `github`, and `context7`
+- registers four MCP servers: `forge-standards` (bundled), `github`, `context7`, and `markitdown` (`uvx markitdown-mcp`, converts documents to Markdown)
 - installs community plugins through each client's own CLI (see [Community plugins](#community-plugins))
 
 Preview, install, then check (drop `uv run` if you installed with `uv tool install`):
@@ -58,6 +58,7 @@ Expected `doctor` output:
 ok    forge-standards: 5 tools
 ok    github: HTTP 401
 ok    context7: HTTP 405
+ok    markitdown: 1 tools
 ```
 
 An HTTP error from a remote server still means it is reachable; `doctor` fails only when a server does not answer or a token variable is missing. Run `uv run forge mcp status` to see what is registered in each client.
@@ -71,7 +72,7 @@ What forge changes, and what it leaves alone:
 | Copilot instructions | Each standard becomes `~/.copilot/instructions/forge/<id>.instructions.md` with `applyTo` set from its globs, so Copilot applies it by path. forge owns that folder only. |
 | Skills | Only `forge-*` folders in `~/.copilot/skills`, `~/.claude/skills`, `~/.agents/skills` (Codex). Other skills are never touched. |
 | `forge-standards` | Owned by forge: its command is rewritten on every run. Your other keys on it (tool lists, approval mode) are kept. |
-| `github`, `context7` | Added only if the client has no entry with that name. An existing entry is never changed. |
+| `github`, `context7`, `markitdown` | Added only if the client has no entry with that name. An existing entry is never changed. |
 | Copilot | Edits `~/.copilot/mcp-config.json`. |
 | Codex | Edits `~/.codex/config.toml`, keeping comments; `forge-standards` tools are auto-approved unless you set another mode. |
 | Claude Code | Uses `claude mcp add-json -s user`. |
@@ -97,6 +98,10 @@ forge only adds: it never updates or removes a plugin you already have, and a cl
 - ponytail loads as skills only, and plugin hooks run only in folders you trusted.
 
 forge does not install `pyright-langserver` or `typescript-language-server`; `forge plugins status` warns when they are missing. Plugins run code from their upstream repos: review the list before installing, and use `--no-plugins` if in doubt.
+
+### Uninstall
+
+`forge uninstall` (with `--dry-run` and `--client` like `install`) removes only what forge owns: `forge-*` skills and agents, `~/.copilot/instructions/forge/`, the guidance block, the `forge-standards` MCP entry, and forge's Copilot LSP entries. Plugins, Serena, and other MCP servers stay.
 
 ## Start or tidy a project
 
