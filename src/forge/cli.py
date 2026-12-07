@@ -12,7 +12,7 @@ from forge import guidance, plugins, project, standards
 from forge.install import install_agents, install_instructions, install_skills, select_clients
 from forge.mcp import register, registry
 
-app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
+app = typer.Typer(help="Personal development CLI for AI-assisted workflows.")
 plan_app = typer.Typer(no_args_is_help=True, help="Create implementation plans.")
 docs_app = typer.Typer(no_args_is_help=True, help="Check documentation layout.")
 standards_app = typer.Typer(no_args_is_help=True, help="Look up coding and docs standards.")
@@ -45,16 +45,68 @@ def _print_version(value: bool) -> None:
         raise typer.Exit()
 
 
-@app.callback()
+def _supernova(dry_run: bool) -> list[str]:
+    """Remove everything forge installs from every client found; see ``main``.
+
+    Args:
+        dry_run: Report without changing anything.
+
+    Returns:
+        One line per action, prefixed with the client name.
+    """
+    from forge.install import uninstall as remove_client
+
+    home = Path.home()
+    lines = []
+    for c in select_clients("all", home):
+        actions = plugins.purge(c.name, home, dry_run=dry_run)
+        try:
+            actions += remove_client(c, home, dry_run=dry_run)
+        except (ValueError, register.RegistrationError) as error:
+            actions.append(f"skip uninstall: {error}")
+        lines += [f"{c.name}: {a}" for a in actions]
+    return lines + [f"uv: {a}" for a in plugins.purge_serena(dry_run=dry_run)]
+
+
+@app.callback(invoke_without_command=True)
 def main(
+    ctx: typer.Context,
     show_version: Annotated[
         bool,
         typer.Option(
             "--version", callback=_print_version, is_eager=True, help="Show version and exit."
         ),
     ] = False,
+    supernova: Annotated[
+        bool,
+        typer.Option(
+            "--supernova",
+            help="Remove everything forge installs, including plugins, marketplaces, Serena, "
+            "and the github/context7/markitdown MCP servers, even ones you had before forge. "
+            "Asks first. For a clean reinstall.",
+        ),
+    ] = False,
+    dry_run: Annotated[
+        bool, typer.Option(help="With --supernova: list what would go, remove nothing.")
+    ] = False,
 ) -> None:
     """Personal development CLI for AI-assisted workflows."""
+    if not supernova:
+        if ctx.invoked_subcommand is None:
+            typer.echo(ctx.get_help())
+        return
+    plan = _supernova(dry_run=True)
+    for line in plan:
+        typer.echo(f"{'would ' if dry_run else ''}{line}")
+    if dry_run or not plan:
+        raise typer.Exit()
+    typer.confirm(
+        "Remove all of the above? This includes plugins you may have had before forge", abort=True
+    )
+    for line in _supernova(dry_run=False):
+        typer.echo(line)
+    typer.echo("supernova done; run forge install for a clean install")
+    raise typer.Exit()
 
 
 @app.command()

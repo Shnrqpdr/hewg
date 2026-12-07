@@ -329,3 +329,66 @@ def status(client: str, home: Path, run: Runner = subprocess.run) -> list[str]:
         lines.append(f"skills disabled by forge\tdefault\t{', '.join(COPILOT_DISABLED_SKILLS)}")
         lines.append("note\t-\tplugin hooks run only in folders you have trusted in copilot")
     return lines
+
+
+def purge(
+    client: str, home: Path, dry_run: bool = False, run: Runner = subprocess.run
+) -> list[str]:
+    """Remove every plugin, marketplace, and third-party MCP server forge can install.
+
+    Used by ``forge --supernova`` for a clean reinstall. Unlike the rest of forge this
+    also removes items the user may have had before forge, so the caller must confirm.
+
+    Args:
+        client: ``copilot``, ``claude``, or ``codex``.
+        home: User home folder.
+        dry_run: Report without changing anything.
+        run: Command runner, replaceable in tests.
+
+    Returns:
+        One line per action, ``skip ...`` when the client refuses.
+    """
+    actions = []
+
+    def do(label: str, args: list[str]) -> None:
+        actions.append(label)
+        if not dry_run:
+            result = run(args, **_CAPTURE)
+            if result.returncode != 0:
+                actions[-1] = f"skip {label}: {_error(result)}"
+
+    if run is not subprocess.run or shutil.which(client):
+        installed = _output(run, [client, "plugin", "list"])
+        marketplaces = _output(run, [client, "plugin", "marketplace", "list"])
+        for plugin in PLUGINS:
+            if plugin.id in installed:
+                do(f"remove plugin {plugin.id}", [client, "plugin", "remove", plugin.id])
+        for name in dict.fromkeys(p.marketplace for p in PLUGINS):
+            if name in marketplaces:
+                do(f"remove marketplace {name}", [client, "plugin", "marketplace", "remove", name])
+        if client == "copilot":
+            for name in COPILOT_DISABLED_SKILLS:
+                do(f"enable skill {name}", ["copilot", "skill", "enable", name])
+    for server in [*registry.servers(), registry.serena("")]:
+        if not server.owned:
+            actions += register.unregister(client, server.id, home, dry_run=dry_run, run=run)
+    return actions
+
+
+def purge_serena(dry_run: bool = False, run: Runner = subprocess.run) -> list[str]:
+    """Uninstall the Serena uv tool if it is installed.
+
+    Args:
+        dry_run: Report without changing anything.
+        run: Command runner, replaceable in tests.
+
+    Returns:
+        One action line, or none.
+    """
+    if "serena-agent" not in _output(run, ["uv", "tool", "list"]):
+        return []
+    if not dry_run:
+        result = run(["uv", "tool", "uninstall", "serena-agent"], **_CAPTURE)
+        if result.returncode != 0:
+            return [f"skip uninstall serena-agent: {_error(result)}"]
+    return ["uninstall serena-agent (uv tool)"]
