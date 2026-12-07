@@ -5,12 +5,16 @@ folders there: it replaces them on every run, removes ``forge-*`` folders it no 
 ships, and never touches anything else.
 """
 
+import json
 import shutil
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
+import yaml
+
 SKILLS_ROOT = Path(str(files("forge") / "assets" / "skills"))
+AGENTS_ROOT = Path(str(files("forge") / "assets" / "agents"))
 PREFIX = "forge-"
 
 
@@ -22,19 +26,26 @@ class Client:
         name: Client id used on the command line.
         home: Folder whose existence means the client is installed, relative to ``$HOME``.
         skills: Skills folder, relative to ``$HOME``.
+        agents: Custom agents folder, relative to ``$HOME``.
+        agent_suffix: File suffix the client expects for an agent.
     """
 
     name: str
     home: str
     skills: str
+    agents: str
+    agent_suffix: str
 
 
 CLIENTS = {
-    "copilot": Client("copilot", ".copilot", ".copilot/skills"),
-    "claude": Client("claude", ".claude", ".claude/skills"),
+    "copilot": Client("copilot", ".copilot", ".copilot/skills", ".copilot/agents", ".agent.md"),
+    "claude": Client("claude", ".claude", ".claude/skills", ".claude/agents", ".md"),
     # Codex reads user skills from ~/.agents/skills, not ~/.codex.
-    "codex": Client("codex", ".codex", ".agents/skills"),
+    "codex": Client("codex", ".codex", ".agents/skills", ".codex/agents", ".toml"),
 }
+
+# Tools a read-only agent gets; Codex enforces read-only with its sandbox instead.
+READ_ONLY_TOOLS = {"copilot": ["read", "search", "execute"], "claude": "Read, Grep, Glob, Bash"}
 
 
 def bundled_skills() -> list[Path]:
@@ -82,6 +93,64 @@ def install_skills(client: Client, home: Path, dry_run: bool = False) -> list[st
         if dest.exists() or dest.is_symlink():
             _remove(dest)
         shutil.copytree(source, dest)
+    return actions
+
+
+def render_agent(client: str, source: Path) -> str:
+    """Render one agent source file in ``client``'s format.
+
+    Args:
+        client: ``copilot``, ``claude``, or ``codex``.
+        source: Markdown file with ``name``, ``description``, and ``read_only`` frontmatter.
+
+    Returns:
+        The file content to install.
+    """
+    _, front, body = source.read_text(encoding="utf-8").split("---\n", 2)
+    meta = yaml.safe_load(front)
+    body = body.strip() + "\n"
+    if client == "codex":
+        # JSON strings are valid TOML basic strings.
+        lines = [f"{k} = {json.dumps(meta[k])}" for k in ("name", "description")]
+        if meta["read_only"]:
+            lines.append('sandbox_mode = "read-only"')
+        lines.append(f"developer_instructions = {json.dumps(body)}")
+        return "\n".join(lines) + "\n"
+    header = {"name": meta["name"], "description": meta["description"]}
+    if meta["read_only"]:
+        header["tools"] = READ_ONLY_TOOLS[client]
+    return f"---\n{yaml.safe_dump(header, sort_keys=False, width=1000)}---\n\n{body}"
+
+
+def install_agents(client: Client, home: Path, dry_run: bool = False) -> list[str]:
+    """Write forge's custom agents into ``client``'s agents folder.
+
+    forge owns only files named ``forge-*`` with the client's agent suffix; stale ones
+    are removed and every other file is left alone.
+
+    Args:
+        client: Target client.
+        home: User home folder.
+        dry_run: Report what would change without writing.
+
+    Returns:
+        One line per action.
+    """
+    target = home / client.agents
+    shipped = {p.stem + client.agent_suffix: p for p in sorted(AGENTS_ROOT.glob("forge-*.md"))}
+    actions = []
+    if target.is_dir():
+        for existing in sorted(target.glob(f"{PREFIX}*{client.agent_suffix}")):
+            if existing.name not in shipped:
+                actions.append(f"remove agent {existing.name} from {target}")
+                if not dry_run:
+                    existing.unlink()
+    for name, source in shipped.items():
+        actions.append(f"install agent {target / name}")
+        if not dry_run:
+            target.mkdir(parents=True, exist_ok=True)
+            (target / name).unlink(missing_ok=True)  # replace a symlink, never write through it
+            (target / name).write_text(render_agent(client.name, source), encoding="utf-8")
     return actions
 
 

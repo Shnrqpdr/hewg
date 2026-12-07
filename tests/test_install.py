@@ -1,3 +1,5 @@
+import tomllib
+
 import pytest
 import yaml
 
@@ -71,3 +73,31 @@ def test_bundled_skills_have_valid_frontmatter():
         meta = yaml.safe_load(text.split("---\n")[1])
         assert meta["name"] == folder.name
         assert meta["description"].strip()
+
+
+@pytest.mark.parametrize("name", ["copilot", "claude", "codex"])
+def test_install_agents_renders_each_client(tmp_path, name):
+    """Each client parses a different agent format; a wrong one is silently ignored."""
+    client = install.CLIENTS[name]
+    install.install_agents(client, tmp_path)
+    folder = tmp_path / client.agents
+    reviewer = (folder / f"forge-reviewer{client.agent_suffix}").read_text()
+    if name == "codex":
+        meta = tomllib.loads(reviewer)
+        assert meta["name"] == "forge-reviewer" and meta["sandbox_mode"] == "read-only"
+        assert "forge-review" in meta["developer_instructions"]
+    else:
+        meta = yaml.safe_load(reviewer.split("---\n")[1])
+        assert meta["name"] == "forge-reviewer" and meta["tools"] == install.READ_ONLY_TOOLS[name]
+    assert len(list(folder.iterdir())) == 4
+
+
+def test_install_agents_owns_only_forge_files(tmp_path):
+    """Stale forge agents go; the user's own agents stay."""
+    folder = tmp_path / ".claude/agents"
+    folder.mkdir(parents=True)
+    (folder / "forge-old.md").write_text("stale")
+    (folder / "mine.md").write_text("keep")
+    install.install_agents(CLAUDE, tmp_path)
+    assert not (folder / "forge-old.md").exists()
+    assert (folder / "mine.md").read_text() == "keep"

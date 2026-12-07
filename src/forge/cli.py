@@ -9,7 +9,7 @@ import typer
 from forge import denylist as denylist_module
 from forge import docs_check as docs_check_module
 from forge import guidance, project, standards
-from forge.install import install_skills, select_clients
+from forge.install import install_agents, install_skills, select_clients
 from forge.mcp import register, registry
 
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
@@ -74,7 +74,9 @@ def install(
     prefix = "would " if dry_run else ""
     failed = False
     for c in clients:
-        for action in install_skills(c, home, dry_run=dry_run):
+        for action in install_skills(c, home, dry_run=dry_run) + install_agents(
+            c, home, dry_run=dry_run
+        ):
             typer.echo(f"{c.name}: {prefix}{action}")
         try:
             for action in guidance.install(c.name, home, dry_run=dry_run):
