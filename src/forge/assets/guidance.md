@@ -24,6 +24,10 @@ grill → plan → implement → verify → docs. Skip steps only for trivial ch
 | Reviewing a diff | `forge-review`, `forge-security-review` |
 | Asked to ship, or PR comments | `forge-ship`, `forge-pr-comments` |
 | Risky or irreversible operation | `forge-guardrails` |
+| Research, spikes, audits | `forge-research`, `forge-prototype`, `forge-architecture` |
+| Dependencies, issues, onboarding | `forge-deps`, `forge-to-issues`, `forge-teach` |
+| End of session or task | `forge-handoff`, `forge-learn`, `forge-retro` |
+| Writing a skill | `forge-write-skill` |
 
 ## Guardrails (summary; details in `forge-guardrails`)
 

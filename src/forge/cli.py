@@ -120,6 +120,33 @@ def install(
 
 
 @app.command()
+def uninstall(
+    client: Annotated[str, typer.Option(help="all, copilot, claude, or codex.")] = "all",
+    dry_run: Annotated[bool, typer.Option(help="Show what would change; write nothing.")] = False,
+) -> None:
+    """Remove what forge installed. Plugins, Serena, and other MCP servers stay."""
+    from forge.install import uninstall as remove_client
+
+    home = Path.home()
+    try:
+        clients = select_clients(client, home)
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=1) from None
+    prefix = "would " if dry_run else ""
+    failed = False
+    for c in clients:
+        try:
+            for action in remove_client(c, home, dry_run=dry_run):
+                typer.echo(f"{c.name}: {prefix}{action}")
+        except (ValueError, register.RegistrationError) as error:
+            typer.echo(f"{c.name}: uninstall incomplete: {error}", err=True)
+            failed = True
+    if failed:
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def denylist(files: Annotated[list[str], typer.Argument(help="Files to scan.")]) -> None:
     """Fail if any file contains a term from ~/.config/forge/denylist.txt."""
     raise typer.Exit(code=denylist_module.run(files))

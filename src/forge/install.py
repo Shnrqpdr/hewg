@@ -13,7 +13,8 @@ from pathlib import Path
 
 import yaml
 
-from forge import standards
+from forge import guidance, plugins, standards
+from forge.mcp import register
 
 SKILLS_ROOT = Path(str(files("forge") / "assets" / "skills"))
 AGENTS_ROOT = Path(str(files("forge") / "assets" / "agents"))
@@ -211,3 +212,43 @@ def select_clients(choice: str, home: Path) -> list[Client]:
     if choice not in CLIENTS:
         raise ValueError(f"unknown client {choice!r}; choose all, {', '.join(CLIENTS)}")
     return [CLIENTS[choice]]
+
+
+def uninstall(client: Client, home: Path, dry_run: bool = False) -> list[str]:
+    """Remove everything forge owns from ``client``, and nothing else.
+
+    Removes ``forge-*`` skills and agents, Copilot's ``instructions/forge/`` and forge's
+    LSP entries, the guidance block, and the ``forge-standards`` MCP entry. Plugins,
+    Serena, and third-party MCP servers stay.
+
+    Args:
+        client: Target client.
+        home: User home folder.
+        dry_run: Report what would change without writing.
+
+    Returns:
+        One line per action.
+
+    Raises:
+        ValueError: If the guidance block is malformed; nothing in that file changes.
+    """
+    owned = [
+        p for p in sorted((home / client.skills).glob(f"{PREFIX}*")) if p.is_dir() or p.is_symlink()
+    ]
+    owned += sorted((home / client.agents).glob(f"{PREFIX}*{client.agent_suffix}"))
+    if client.name == "copilot" and (home / ".copilot/instructions/forge").exists():
+        owned.append(home / ".copilot/instructions/forge")
+    actions = [f"remove {p}" for p in owned]
+    path = home / guidance.FILES[client.name]
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+        if guidance.remove(text) != text:
+            actions.append(f"remove guidance from {path}")
+            if not dry_run:
+                path.write_text(guidance.remove(text), encoding="utf-8")
+    if not dry_run:
+        for p in owned:
+            _remove(p)
+        if client.name == "copilot":
+            actions += plugins.remove_copilot_lsp(home)
+    return actions + register.unregister(client.name, "forge-standards", home, dry_run=dry_run)

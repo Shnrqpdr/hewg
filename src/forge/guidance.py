@@ -59,7 +59,10 @@ def remove(text: str) -> str:
     if BEGIN not in text and END not in text:
         return text
     marker = "\x00forge\x00"
-    return render(text, marker).replace(f"{BEGIN}\n{marker}\n{END}\n", "")
+    before, after = render(text, marker).split(f"{BEGIN}\n{marker}\n{END}\n")
+    if not after:  # drop the blank line render() put before an appended block
+        before = before.rstrip("\n") + "\n" if before.strip() else ""
+    return before + after
 
 
 def install(client: str, home: Path, dry_run: bool = False) -> list[str]:
