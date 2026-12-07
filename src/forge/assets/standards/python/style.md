@@ -2,6 +2,9 @@
 id: python-style
 description: Formatting, naming, typing, and structure rules for Python code.
 applies_to: ["**/*.py"]
+topics: [python, style]
+category: standard
+related: [python-docstrings, python-testing]
 ---
 # Python style
 

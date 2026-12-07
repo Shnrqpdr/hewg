@@ -9,7 +9,7 @@ import typer
 from forge import denylist as denylist_module
 from forge import docs_check as docs_check_module
 from forge import guidance, project, standards
-from forge.install import install_agents, install_skills, select_clients
+from forge.install import install_agents, install_instructions, install_skills, select_clients
 from forge.mcp import register, registry
 
 app = typer.Typer(no_args_is_help=True, help="Personal development CLI for AI-assisted workflows.")
@@ -78,9 +78,12 @@ def install(
     prefix = "would " if dry_run else ""
     failed = False
     for c in clients:
-        for action in install_skills(c, home, dry_run=dry_run) + install_agents(
+        actions = install_skills(c, home, dry_run=dry_run) + install_agents(
             c, home, dry_run=dry_run
-        ):
+        )
+        if c.name == "copilot":
+            actions += install_instructions(home, dry_run=dry_run)
+        for action in actions:
             typer.echo(f"{c.name}: {prefix}{action}")
         try:
             for action in guidance.install(c.name, home, dry_run=dry_run):
@@ -175,6 +178,19 @@ def standards_list() -> None:
 def standards_route(paths: Annotated[list[str], typer.Argument(help="Files to match.")]) -> None:
     """Show which standards apply to the given files."""
     for s in standards.route(paths):
+        typer.echo(f"{s.id}\t{s.description}")
+
+
+@standards_app.command("search")
+def standards_search(
+    query: Annotated[str, typer.Argument(help="Words that must all appear.")] = "",
+    topic: Annotated[str | None, typer.Option(help="Keep one topic, e.g. python.")] = None,
+    category: Annotated[
+        str | None, typer.Option(help="Keep one category: standard, guide, or pattern.")
+    ] = None,
+) -> None:
+    """Search standards by text, topic, and category."""
+    for s in standards.search(query, topic=topic, category=category):
         typer.echo(f"{s.id}\t{s.description}")
 
 

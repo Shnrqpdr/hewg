@@ -52,7 +52,7 @@ uv run forge mcp doctor
 Expected `doctor` output:
 
 ```
-ok    forge-standards: 3 tools
+ok    forge-standards: 5 tools
 ok    github: HTTP 401
 ok    context7: HTTP 405
 ```
@@ -65,6 +65,7 @@ What forge changes, and what it leaves alone:
 |---|---|
 | Guidance | Only the text between `<!-- forge:begin -->` and `<!-- forge:end -->`. Text outside the block is never touched; a broken block (begin without end) is reported and the file left as is. |
 | Agents | Only `forge-*` files in `~/.copilot/agents` (`*.agent.md`), `~/.claude/agents` (`*.md`), and `~/.codex/agents` (`*.toml`). Other agents are never touched. |
+| Copilot instructions | Each standard becomes `~/.copilot/instructions/forge/<id>.instructions.md` with `applyTo` set from its globs, so Copilot applies it by path. forge owns that folder only. |
 | Skills | Only `forge-*` folders in `~/.copilot/skills`, `~/.claude/skills`, `~/.agents/skills` (Codex). Other skills are never touched. |
 | `forge-standards` | Owned by forge: its command is rewritten on every run. Your other keys on it (tool lists, approval mode) are kept. |
 | `github`, `context7` | Added only if the client has no entry with that name. An existing entry is never changed. |
@@ -124,9 +125,10 @@ docs-layout        Structure and tone for README files and the docs folder.
 git-commits        Commit message format and commit scope.
 python-docstrings  When and how to write docstrings and comments in Python.
 python-style       Formatting, naming, typing, and structure rules for Python code.
+secrets-handling   How to store, pass, and keep secrets out of code, logs, and history.
 ```
 
-Read one with `uv run forge standards show python-style`, or list all with `uv run forge standards list`.
+Read one with `uv run forge standards show python-style`, list all with `uv run forge standards list`, or filter with `uv run forge standards search [WORDS] --topic security --category standard`.
 
 To add a standard, create a Markdown file under `src/forge/assets/standards/` with this header:
 
@@ -135,12 +137,15 @@ To add a standard, create a Markdown file under `src/forge/assets/standards/` wi
 id: my-rule
 description: One line saying what it covers.
 applies_to: ["**/*.py"]   # `*` = one folder level, `**` = any depth
+topics: [python]          # optional, for filtering
+category: standard        # optional: standard (default), guide, or pattern
+related: [python-style]   # optional, ids of other standards
 ---
 ```
 
 ### Use the standards from an AI agent (MCP)
 
-`forge install` registers `forge-standards`, a read-only MCP server with three tools: `standards_route`, `standards_search`, and `standards_read`. To run it by hand: `uv run forge mcp serve standards`.
+`forge install` registers `forge-standards`, a read-only MCP server with five tools: `standards_route`, `standards_search` (with optional `topic` and `category` filters), `standards_read`, `standards_info` (counts and filter values), and `standards_related`. To run it by hand: `uv run forge mcp serve standards`.
 
 ## Develop
 

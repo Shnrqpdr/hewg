@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from forge import standards
+
 SKILLS_ROOT = Path(str(files("forge") / "assets" / "skills"))
 AGENTS_ROOT = Path(str(files("forge") / "assets" / "agents"))
 PREFIX = "forge-"
@@ -151,6 +153,40 @@ def install_agents(client: Client, home: Path, dry_run: bool = False) -> list[st
             target.mkdir(parents=True, exist_ok=True)
             (target / name).unlink(missing_ok=True)  # replace a symlink, never write through it
             (target / name).write_text(render_agent(client.name, source), encoding="utf-8")
+    return actions
+
+
+def install_instructions(home: Path, dry_run: bool = False) -> list[str]:
+    """Render each standard as a Copilot instructions file applied by path.
+
+    forge owns ``~/.copilot/instructions/forge/``: it rewrites the files there and
+    removes ones it no longer ships. Other instruction folders are never touched.
+
+    Args:
+        home: User home folder.
+        dry_run: Report what would change without writing.
+
+    Returns:
+        One line per action.
+    """
+    target = home / ".copilot" / "instructions" / "forge"
+    wanted = {
+        f"{s.id}.instructions.md": f'---\napplyTo: "{",".join(s.applies_to)}"\n---\n\n{s.body}\n'
+        for s in standards.load_all()
+    }
+    actions = []
+    if target.is_dir():
+        for existing in sorted(target.iterdir()):
+            if existing.name not in wanted:
+                actions.append(f"remove instructions {existing.name} from {target}")
+                if not dry_run:
+                    _remove(existing)
+    for name, text in wanted.items():
+        actions.append(f"install instructions {target / name}")
+        if not dry_run:
+            target.mkdir(parents=True, exist_ok=True)
+            (target / name).unlink(missing_ok=True)
+            (target / name).write_text(text, encoding="utf-8")
     return actions
 
 

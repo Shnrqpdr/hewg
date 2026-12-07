@@ -39,9 +39,30 @@ def standards_route(paths: list[str]) -> list[dict[str, str]]:
 
 
 @server.tool(annotations=READ_ONLY)
-def standards_search(query: str) -> list[dict[str, str]]:
-    """Find standards that contain every word of the query, best matches first."""
-    return [_summary(s) for s in standards.search(query)]
+def standards_search(
+    query: str, topic: str | None = None, category: str | None = None
+) -> list[dict[str, str]]:
+    """Find standards that contain every word of the query, best matches first.
+
+    Optionally keep only one topic or category; standards_info lists the valid values.
+    An empty query returns every standard that passes the filters.
+    """
+    return [_summary(s) for s in standards.search(query, topic=topic, category=category)]
+
+
+@server.tool(annotations=READ_ONLY)
+def standards_info() -> dict:
+    """Return how many standards exist and the topics and categories to filter by."""
+    return standards.info()
+
+
+@server.tool(annotations=READ_ONLY)
+def standards_related(standard_id: str) -> list[dict[str, str]]:
+    """List the standards worth reading alongside the given one."""
+    try:
+        return [_summary(s) for s in standards.related(standard_id)]
+    except KeyError:
+        raise ToolError(f"unknown standard {standard_id!r}") from None
 
 
 @server.tool(annotations=READ_ONLY)

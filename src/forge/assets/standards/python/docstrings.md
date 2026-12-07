@@ -2,6 +2,9 @@
 id: python-docstrings
 description: When and how to write docstrings and comments in Python.
 applies_to: ["**/*.py"]
+topics: [python, docs]
+category: standard
+related: [python-style, docs-layout]
 ---
 # Docstrings and comments
 
