@@ -6,6 +6,7 @@ from pathlib import Path
 SKIP_DIRS = {".git", ".venv", "node_modules", "dist", "build"}
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING = re.compile(r"(#{1,6})\s")
+ROUTED = ("CONTRIBUTING.md", "SECURITY.md", "GLOSSARY.md")
 
 
 def _markdown_files(root: Path) -> list[Path]:
@@ -48,7 +49,8 @@ def _prose_lines(text: str) -> list[tuple[int, str]]:
 def check(root: Path) -> list[str]:
     """Return one ``path:line: problem`` message per issue found.
 
-    Checks that ``docs/README.md`` exists, that every relative link points at an existing
+    Checks that ``docs/README.md`` exists and links each of ``ROUTED`` present in
+    ``docs/``, that every relative link points at an existing
     file or folder, and that no heading is directly followed by a heading of the same or
     higher level.
 
@@ -59,8 +61,14 @@ def check(root: Path) -> list[str]:
         Problems, empty when the docs pass.
     """
     problems = []
-    if not (root / "docs" / "README.md").is_file():
+    router = root / "docs" / "README.md"
+    if not router.is_file():
         problems.append("docs/README.md: missing (it routes readers to the other docs)")
+    else:
+        routed = router.read_text(encoding="utf-8")
+        for name in ROUTED:
+            if (root / "docs" / name).is_file() and f"]({name})" not in routed:
+                problems.append(f"docs/README.md: no router entry for {name}")
     for path in _markdown_files(root):
         relative = path.relative_to(root)
         lines = _prose_lines(path.read_text(encoding="utf-8"))

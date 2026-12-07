@@ -5,6 +5,7 @@ import shlex
 import subprocess
 import tomllib
 from datetime import date
+from importlib.metadata import version
 from importlib.resources import files
 from pathlib import Path
 from string import Template
@@ -17,7 +18,8 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 def init(root: Path) -> list[tuple[str, bool]]:
     """Copy the baseline files into ``root``, skipping any that already exist.
 
-    ``$name`` in templates becomes the folder name.
+    ``$name`` in templates becomes the folder name and ``$version`` the running forge
+    release (``X.Y.Z``).
 
     Args:
         root: Project folder; created if missing.
@@ -27,6 +29,7 @@ def init(root: Path) -> list[tuple[str, bool]]:
     """
     source = TEMPLATES / "init"
     name = root.resolve().name
+    release = ".".join(map(str, parse_version(version("forge"))))
     results = []
     for template in sorted(p for p in source.rglob("*") if p.is_file()):
         relative = template.relative_to(source)
@@ -35,10 +38,55 @@ def init(root: Path) -> list[tuple[str, bool]]:
             results.append((str(relative), False))
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        text = Template(template.read_text(encoding="utf-8")).safe_substitute(name=name)
+        text = Template(template.read_text(encoding="utf-8")).safe_substitute(
+            name=name, version=release
+        )
         target.write_text(text, encoding="utf-8")
         results.append((str(relative), True))
     return results
+
+
+def parse_version(text: str) -> tuple[int, int, int]:
+    """Return the ``(major, minor, patch)`` release of a version string.
+
+    Dev and local suffixes are ignored: ``0.2.1.dev3+g1a2b`` gives ``(0, 2, 1)``.
+
+    Args:
+        text: Version such as ``1.2.3`` or ``v1.2``.
+
+    Returns:
+        Three integers; missing parts are 0.
+
+    Raises:
+        ValueError: If ``text`` does not start with a number.
+    """
+    match = re.match(r"v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", text.strip())
+    if not match:
+        raise ValueError(f"not a version: {text!r}")
+    major, minor, patch = (int(part or 0) for part in match.groups())
+    return major, minor, patch
+
+
+def version_problem(root: Path, current: str) -> str | None:
+    """Explain why the running forge is too old for ``root``, if it is.
+
+    Args:
+        root: Project folder, which may hold a ``.forge-version`` file.
+        current: Running forge version.
+
+    Returns:
+        A message when ``.forge-version`` asks for a newer forge, otherwise None.
+    """
+    pin = root / ".forge-version"
+    if not pin.is_file():
+        return None
+    required = pin.read_text(encoding="utf-8").strip()
+    if parse_version(current) < parse_version(required):
+        return (
+            f"this project needs forge {required} or newer; you have {current}. "
+            "Run forge self update."
+        )
+    return None
 
 
 FOLDERS = {"plan": "plans", "research": "research", "review": "reviews"}
