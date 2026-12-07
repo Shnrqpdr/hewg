@@ -103,6 +103,10 @@ forge does not install `pyright-langserver` or `typescript-language-server`; `fo
 
 `forge uninstall` (with `--dry-run` and `--client` like `install`) removes only what forge owns: `forge-*` skills and agents, `~/.copilot/instructions/forge/`, the guidance block, the `forge-standards` MCP entry, and forge's Copilot LSP entries. Plugins, Serena, and other MCP servers stay.
 
+### Clean reinstall (supernova)
+
+`forge --supernova` removes everything forge installs, in every client found: everything `forge uninstall` removes, plus the plugins and marketplaces in forge's registry, the `github`, `context7`, `markitdown`, and `serena` MCP servers, the Serena uv tool, and the Copilot skills forge disabled (re-enabled). It also removes them if you had them before forge. It lists everything and asks before deleting; `forge --supernova --dry-run` only lists. Then run `forge install` for a clean install.
+
 ## Start or tidy a project
 
 Run these inside any project folder (from this checkout, prefix with `uv run --project /path/to/forge`):
