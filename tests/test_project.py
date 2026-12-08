@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from forge import docs_check, project
+from hewg import docs_check, project
 
 BASELINE = {
     "AGENTS.md",
@@ -14,10 +14,10 @@ BASELINE = {
     "docs/CONTRIBUTING.md",
     "docs/SECURITY.md",
     "docs/GLOSSARY.md",
-    ".forge-version",
-    ".forge/plans/.gitkeep",
-    ".forge/research/.gitkeep",
-    ".forge/reviews/.gitkeep",
+    ".hewg-version",
+    ".hewg/plans/.gitkeep",
+    ".hewg/research/.gitkeep",
+    ".hewg/reviews/.gitkeep",
     ".pre-commit-config.yaml",
     ".gitignore",
     ".github/workflows/check.yml",
@@ -32,7 +32,7 @@ def test_init_creates_baseline_then_changes_nothing(tmp_path):
     assert {path for path, created in first if created} == BASELINE
     assert "# my-app" in (root / "README.md").read_text()
     assert "$$1" in (root / "Makefile").read_text()  # template escaping must survive
-    assert ".forge/handoff.md" in (root / ".gitignore").read_text().splitlines()
+    assert ".hewg/handoff.md" in (root / ".gitignore").read_text().splitlines()
     assert all(not created for _, created in project.init(root))
 
 
@@ -44,7 +44,7 @@ def test_init_never_overwrites_existing_files(tmp_path):
 
 
 def test_init_output_passes_docs_check(tmp_path):
-    """The scaffold must satisfy forge's own docs rules out of the box."""
+    """The scaffold must satisfy hewg's own docs rules out of the box."""
     project.init(tmp_path)
     assert docs_check.check(tmp_path) == []
 
@@ -52,7 +52,7 @@ def test_init_output_passes_docs_check(tmp_path):
 def test_new_plan_validates_slug_and_refuses_overwrite(tmp_path):
     """Plans are named predictably and never clobber an existing one."""
     path = project.new_plan(tmp_path, "add-login", today=date(2026, 1, 2))
-    assert path == tmp_path / ".forge/plans/2026-01-02-add-login.md"
+    assert path == tmp_path / ".hewg/plans/2026-01-02-add-login.md"
     assert "# Plan: Add login" in path.read_text()
     with pytest.raises(FileExistsError):
         project.new_plan(tmp_path, "add-login", today=date(2026, 1, 2))
@@ -63,12 +63,12 @@ def test_new_plan_validates_slug_and_refuses_overwrite(tmp_path):
 def test_check_commands_default_and_override(tmp_path):
     """Projects can replace the default checks in pyproject.toml."""
     assert project.check_commands(tmp_path) == project.DEFAULT_CHECKS
-    (tmp_path / "pyproject.toml").write_text('[tool.forge]\nchecks = ["make test"]\n')
+    (tmp_path / "pyproject.toml").write_text('[tool.hewg]\nchecks = ["make test"]\n')
     assert project.check_commands(tmp_path) == ["make test"]
 
 
 def test_run_checks_stops_at_first_failure(tmp_path):
-    """A failing check must fail forge check and skip the rest."""
+    """A failing check must fail hewg check and skip the rest."""
     marker = tmp_path / "ran"
     commands = [
         f'{sys.executable} -c "raise SystemExit(3)"',
@@ -103,7 +103,7 @@ def test_docs_check_allows_subsections_and_anchors(tmp_path):
 def test_new_artifact_dated_and_never_overwrites(tmp_path, kind, folder):
     """Research and review files follow the plan naming and never clobber."""
     path = project.new_artifact(tmp_path, kind, "pick-orm", today=date(2026, 1, 2))
-    assert path == tmp_path / f".forge/{folder}/2026-01-02-pick-orm.md"
+    assert path == tmp_path / f".hewg/{folder}/2026-01-02-pick-orm.md"
     assert "Pick orm" in path.read_text()
     with pytest.raises(FileExistsError):
         project.new_artifact(tmp_path, kind, "pick-orm", today=date(2026, 1, 2))
@@ -119,15 +119,15 @@ def test_new_artifact_dated_and_never_overwrites(tmp_path, kind, folder):
     ],
 )
 def test_version_problem(tmp_path, pin, current, too_old):
-    """A project pin stops an older forge; equal, newer, or no pin pass."""
+    """A project pin stops an older hewg; equal, newer, or no pin pass."""
     if pin:
-        (tmp_path / ".forge-version").write_text(pin + "\n")
+        (tmp_path / ".hewg-version").write_text(pin + "\n")
     assert (project.version_problem(tmp_path, current) is not None) is too_old
 
 
 def test_init_writes_release_version(tmp_path):
     project.init(tmp_path)
-    assert re.fullmatch(r"\d+\.\d+\.\d+\n", (tmp_path / ".forge-version").read_text())
+    assert re.fullmatch(r"\d+\.\d+\.\d+\n", (tmp_path / ".hewg-version").read_text())
 
 
 def test_docs_check_requires_router_entry(tmp_path):

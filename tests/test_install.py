@@ -4,8 +4,8 @@ import tomllib
 import pytest
 import yaml
 
-from forge import guidance, install, plugins, standards
-from forge.mcp import register, registry
+from hewg import guidance, install, plugins, standards
+from hewg.mcp import register, registry
 
 CLAUDE = install.CLIENTS["claude"]
 
@@ -32,9 +32,9 @@ def test_install_never_touches_foreign_skills(tmp_path):
     assert (foreign / "SKILL.md").read_text() == "mine"
 
 
-def test_install_removes_stale_forge_skills(tmp_path):
-    """A renamed or deleted forge skill must not linger in the client."""
-    stale = tmp_path / ".claude/skills/forge-old"
+def test_install_removes_stale_hewg_skills(tmp_path):
+    """A renamed or deleted hewg skill must not linger in the client."""
+    stale = tmp_path / ".claude/skills/hewg-old"
     stale.mkdir(parents=True)
     install.install_skills(CLAUDE, tmp_path)
     assert not stale.exists()
@@ -47,10 +47,10 @@ def test_install_replaces_symlink_without_touching_its_target(tmp_path):
     (real / "SKILL.md").write_text("keep")
     skills = tmp_path / ".claude/skills"
     skills.mkdir(parents=True)
-    (skills / "forge-plan").symlink_to(real)
+    (skills / "hewg-plan").symlink_to(real)
     install.install_skills(CLAUDE, tmp_path)
     assert (real / "SKILL.md").read_text() == "keep"
-    assert not (skills / "forge-plan").is_symlink()
+    assert not (skills / "hewg-plan").is_symlink()
 
 
 def test_dry_run_writes_nothing(tmp_path):
@@ -83,43 +83,43 @@ def test_install_agents_renders_each_client(tmp_path, name):
     client = install.CLIENTS[name]
     install.install_agents(client, tmp_path)
     folder = tmp_path / client.agents
-    reviewer = (folder / f"forge-reviewer{client.agent_suffix}").read_text()
+    reviewer = (folder / f"hewg-reviewer{client.agent_suffix}").read_text()
     if name == "codex":
         meta = tomllib.loads(reviewer)
-        assert meta["name"] == "forge-reviewer" and meta["sandbox_mode"] == "read-only"
-        assert "forge-review" in meta["developer_instructions"]
+        assert meta["name"] == "hewg-reviewer" and meta["sandbox_mode"] == "read-only"
+        assert "hewg-review" in meta["developer_instructions"]
     else:
         meta = yaml.safe_load(reviewer.split("---\n")[1])
-        assert meta["name"] == "forge-reviewer" and meta["tools"] == install.READ_ONLY_TOOLS[name]
+        assert meta["name"] == "hewg-reviewer" and meta["tools"] == install.READ_ONLY_TOOLS[name]
     assert len(list(folder.iterdir())) == 4
 
 
-def test_install_agents_owns_only_forge_files(tmp_path):
-    """Stale forge agents go; the user's own agents stay."""
+def test_install_agents_owns_only_hewg_files(tmp_path):
+    """Stale hewg agents go; the user's own agents stay."""
     folder = tmp_path / ".claude/agents"
     folder.mkdir(parents=True)
-    (folder / "forge-old.md").write_text("stale")
+    (folder / "hewg-old.md").write_text("stale")
     (folder / "mine.md").write_text("keep")
     install.install_agents(CLAUDE, tmp_path)
-    assert not (folder / "forge-old.md").exists()
+    assert not (folder / "hewg-old.md").exists()
     assert (folder / "mine.md").read_text() == "keep"
 
 
 def test_install_instructions_one_file_per_standard(tmp_path):
-    """Copilot applies each standard by path; stale forge files go, other folders stay."""
+    """Copilot applies each standard by path; stale hewg files go, other folders stay."""
     root = tmp_path / ".copilot/instructions"
-    (root / "forge").mkdir(parents=True)
-    (root / "forge/old.instructions.md").write_text("stale")
+    (root / "hewg").mkdir(parents=True)
+    (root / "hewg/old.instructions.md").write_text("stale")
     (root / "mine").mkdir()
     (root / "mine/a.instructions.md").write_text("keep")
     install.install_instructions(tmp_path)
-    style = (root / "forge/python-style.instructions.md").read_text()
+    style = (root / "hewg/python-style.instructions.md").read_text()
     assert yaml.safe_load(style.split("---\n")[1]) == {"applyTo": "**/*.py"}
-    assert len(list((root / "forge").iterdir())) == len(standards.load_all())
+    assert len(list((root / "hewg").iterdir())) == len(standards.load_all())
     assert (root / "mine/a.instructions.md").read_text() == "keep"
 
 
-def test_uninstall_removes_only_what_forge_owns(tmp_path):
+def test_uninstall_removes_only_what_hewg_owns(tmp_path):
     """Uninstall must leave every user-owned skill, agent, instruction, and MCP entry."""
     copilot = install.CLIENTS["copilot"]
     root = tmp_path / ".copilot"
@@ -144,7 +144,7 @@ def test_uninstall_removes_only_what_forge_owns(tmp_path):
     assert sorted(p.name for p in (root / "instructions").iterdir()) == ["mine"]
     assert (root / "copilot-instructions.md").read_text() == "# Mine\n"
     servers = json.loads((root / "mcp-config.json").read_text())["mcpServers"]
-    assert "forge-standards" not in servers and {"mine", "github"} <= set(servers)
+    assert "hewg-standards" not in servers and {"mine", "github"} <= set(servers)
     assert json.loads((root / "lsp-config.json").read_text())["lspServers"] == {
         "rust": {"command": "ra"}
     }
@@ -157,4 +157,4 @@ def test_uninstall_codex_keeps_other_servers(tmp_path):
     register.register_codex(registry.servers(), tmp_path)
     install.uninstall(codex, tmp_path)
     config = (tmp_path / ".codex/config.toml").read_text()
-    assert "forge-standards" not in config and "# mine" in config and "mcp_servers.mine" in config
+    assert "hewg-standards" not in config and "# mine" in config and "mcp_servers.mine" in config

@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from forge import plugins
+from hewg import plugins
 
 
 class FakeRunner:
@@ -44,7 +44,7 @@ def test_codex_uses_add(tmp_path):
 
 
 def test_already_present_is_skipped(tmp_path):
-    """forge only adds: an installed plugin must not be reinstalled."""
+    """hewg only adds: an installed plugin must not be reinstalled."""
     run = FakeRunner(listing="ponytail\nponytail@ponytail\n")
     actions = plugins.install("claude", ["default"], tmp_path, run=run)
     assert "keep ponytail@ponytail (already installed)" in actions
@@ -113,7 +113,7 @@ def test_serena_installs_with_uv_and_registers(tmp_path):
 
 
 def test_purge_removes_known_plugins_and_third_party_servers(tmp_path):
-    """Supernova must clear what forge adds so a reinstall starts clean."""
+    """Supernova must clear what hewg adds so a reinstall starts clean."""
     run = FakeRunner(listing="ponytail\nponytail@ponytail\ntrailofbits\n")
     (tmp_path / ".codex").mkdir()
     (tmp_path / ".codex/config.toml").write_text(

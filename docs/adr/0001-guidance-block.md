@@ -10,7 +10,7 @@ Skills load only when an agent matches their description. The workflow order, th
 
 ## Decision
 
-`forge install` writes a managed block between `<!-- forge:begin -->` and `<!-- forge:end -->` into each client's user instructions file: `~/.copilot/copilot-instructions.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`. forge rewrites only the text between the markers. The block says forge's rules win over a plugin's when they conflict, and stays under 60 lines.
+`hewg install` writes a managed block between `<!-- hewg:begin -->` and `<!-- hewg:end -->` into each client's user instructions file: `~/.copilot/copilot-instructions.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`. hewg rewrites only the text between the markers. The block says hewg's rules win over a plugin's when they conflict, and stays under 60 lines.
 
 ## Alternatives
 

@@ -5,11 +5,11 @@ import sys
 def run(tmp_path, content, terms="acme\n"):
     target = tmp_path / "file.txt"
     target.write_text(content)
-    env = {"FORGE_DENYLIST": str(tmp_path / "deny.txt")}
+    env = {"HEWG_DENYLIST": str(tmp_path / "deny.txt")}
     if terms is not None:
         (tmp_path / "deny.txt").write_text(terms)
     return subprocess.run(
-        [sys.executable, "-m", "forge.cli", "denylist", str(target)],
+        [sys.executable, "-m", "hewg.cli", "denylist", str(target)],
         env=env,
         capture_output=True,
         text=True,

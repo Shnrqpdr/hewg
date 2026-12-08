@@ -4,10 +4,10 @@ import subprocess
 import pytest
 import tomlkit
 
-from forge.mcp import register
-from forge.mcp.registry import Server
+from hewg.mcp import register
+from hewg.mcp.registry import Server
 
-OWNED = Server("forge-standards", command=["/py", "-m", "forge.cli"], owned=True)
+OWNED = Server("hewg-standards", command=["/py", "-m", "hewg.cli"], owned=True)
 GITHUB = Server("github", url="https://gh.example/mcp", token_env="GH_VAR")
 SERVERS = [OWNED, GITHUB]
 
@@ -20,7 +20,7 @@ def test_copilot_keeps_user_keys_and_foreign_entries(tmp_path):
         json.dumps(
             {
                 "mcpServers": {
-                    "forge-standards": {"type": "http", "url": "old", "tools": ["standards_read"]},
+                    "hewg-standards": {"type": "http", "url": "old", "tools": ["standards_read"]},
                     "github": {"type": "http", "url": "theirs"},
                     "other": {"type": "stdio", "command": "x"},
                 }
@@ -29,10 +29,10 @@ def test_copilot_keeps_user_keys_and_foreign_entries(tmp_path):
     )
     register.register_copilot(SERVERS, tmp_path)
     entries = json.loads(path.read_text())["mcpServers"]
-    assert entries["forge-standards"] == {
+    assert entries["hewg-standards"] == {
         "type": "stdio",
         "command": "/py",
-        "args": ["-m", "forge.cli"],
+        "args": ["-m", "hewg.cli"],
         "tools": ["standards_read"],
     }
     assert entries["github"] == {"type": "http", "url": "theirs"}
@@ -54,22 +54,22 @@ def test_codex_preserves_comments_and_user_approval_mode(tmp_path):
     path.parent.mkdir()
     path.write_text(
         '# my settings\nmodel = "x"\n\n'
-        '[mcp_servers.forge-standards]\ncommand = "old"\ndefault_tools_approval_mode = "prompt"\n'
+        '[mcp_servers.hewg-standards]\ncommand = "old"\ndefault_tools_approval_mode = "prompt"\n'
     )
     register.register_codex(SERVERS, tmp_path)
     text = path.read_text()
     doc = tomlkit.parse(text)
     assert text.startswith("# my settings")
-    assert doc["mcp_servers"]["forge-standards"]["command"] == "/py"
-    assert doc["mcp_servers"]["forge-standards"]["default_tools_approval_mode"] == "prompt"
+    assert doc["mcp_servers"]["hewg-standards"]["command"] == "/py"
+    assert doc["mcp_servers"]["hewg-standards"]["default_tools_approval_mode"] == "prompt"
     assert doc["mcp_servers"]["github"]["bearer_token_env_var"] == "GH_VAR"
 
 
 def test_codex_auto_approves_new_owned_server(tmp_path):
-    """forge-standards is read-only, so a fresh entry should not prompt on every call."""
+    """hewg-standards is read-only, so a fresh entry should not prompt on every call."""
     register.register_codex([OWNED], tmp_path)
     doc = tomlkit.parse((tmp_path / ".codex/config.toml").read_text())
-    assert doc["mcp_servers"]["forge-standards"]["default_tools_approval_mode"] == "approve"
+    assert doc["mcp_servers"]["hewg-standards"]["default_tools_approval_mode"] == "approve"
 
 
 def test_codex_rerun_is_byte_identical(tmp_path):
@@ -88,7 +88,7 @@ def test_codex_rerun_is_byte_identical(tmp_path):
     ],
 )
 def test_malformed_config_raises_and_is_not_overwritten(tmp_path, writer, relpath, content):
-    """A config forge cannot parse must be reported, never replaced."""
+    """A config hewg cannot parse must be reported, never replaced."""
     path = tmp_path / relpath
     path.parent.mkdir()
     path.write_text(content)
@@ -98,19 +98,19 @@ def test_malformed_config_raises_and_is_not_overwritten(tmp_path, writer, relpat
 
 
 def test_claude_replaces_owned_keeps_foreign_and_never_inlines_tokens(tmp_path):
-    """Claude is driven through its CLI; check the exact commands forge issues."""
+    """Claude is driven through its CLI; check the exact commands hewg issues."""
     calls = []
 
     def fake_run(cmd, **_):
         calls.append(cmd[2:])
-        exists = cmd[2] == "get" and cmd[3] in {"forge-standards", "github"}
+        exists = cmd[2] == "get" and cmd[3] in {"hewg-standards", "github"}
         return subprocess.CompletedProcess(cmd, 0 if exists or cmd[2] != "get" else 1, "", "")
 
     other = Server("context7", url="https://c7.example/mcp", token_env="C7_VAR")
     register.register_claude([OWNED, GITHUB, other], tmp_path, run=fake_run)
-    assert ["remove", "-s", "user", "forge-standards"] in calls
+    assert ["remove", "-s", "user", "hewg-standards"] in calls
     added = {c[3]: json.loads(c[4]) for c in calls if c[0] == "add-json"}
-    assert set(added) == {"forge-standards", "context7"}
+    assert set(added) == {"hewg-standards", "context7"}
     assert added["context7"]["headers"] == {"Authorization": "Bearer ${C7_VAR}"}
 
 

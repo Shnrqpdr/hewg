@@ -7,7 +7,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 async def _session_calls():
     params = StdioServerParameters(
-        command=sys.executable, args=["-m", "forge.cli", "mcp", "serve", "standards"]
+        command=sys.executable, args=["-m", "hewg.cli", "mcp", "serve", "standards"]
     )
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
