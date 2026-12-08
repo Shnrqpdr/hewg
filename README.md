@@ -26,14 +26,14 @@ hewg --version
 Expected output (the version comes from the latest git tag):
 
 ```
-0.1.0
+2.0.0
 ```
 
 A project can require a minimum hewg with a `.hewg-version` file holding a bare version (`hewg init` writes the current one). `hewg check` stops when hewg is older, and agents are told to stop too. Update with `hewg self update`, which runs `uv tool upgrade hewg` and then `hewg install`.
 
-Pin a release with `git+ssh://git@github.com/Shnrqpdr/hewg@v0.1.0`. To update, run `uv tool upgrade hewg`, then `hewg install` again. A build from an untagged commit gets a dev version such as `0.1.1.dev3+g1a2b3c4`.
+Pin a release with `git+ssh://git@github.com/Shnrqpdr/hewg@v2.0.0`. To update, run `uv tool upgrade hewg`, then `hewg install` again. A build from an untagged commit gets a dev version such as `2.0.1.dev3+g1a2b3c4`.
 
-To cut a release, tag a commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+To cut a release, tag a commit on `main` and push the tag: `git tag v2.1.0 && git push origin v2.1.0`.
 
 To work on hewg itself, clone it instead:
 
@@ -133,12 +133,12 @@ Run these inside any project folder (from this checkout, prefix with `uv run --p
 Expected output of `hewg init` in an empty folder:
 
 ```
+create  .github/workflows/check.yml
+create  .gitignore
 create  .hewg/plans/.gitkeep
 create  .hewg/research/.gitkeep
 create  .hewg/reviews/.gitkeep
 create  .hewg-version
-create  .github/workflows/check.yml
-create  .gitignore
 create  .pre-commit-config.yaml
 create  AGENTS.md
 create  Makefile
@@ -170,6 +170,7 @@ Expected output (id, then description):
 ```
 docs-layout        Structure and tone for README files and the docs folder.
 git-commits        Commit message format and commit scope.
+hewg-markers       Marker comments for known shortcuts and deliberate rule exceptions.
 python-docstrings  When and how to write docstrings and comments in Python.
 python-style       Formatting, naming, typing, and structure rules for Python code.
 secrets-handling   How to store, pass, and keep secrets out of code, logs, and history.
