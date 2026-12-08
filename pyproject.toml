@@ -1,5 +1,5 @@
 [project]
-name = "forge"
+name = "hewg"
 dynamic = ["version"]
 description = "Personal development CLI for AI-assisted workflows"
 readme = "README.md"
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-forge = "forge.cli:app"
+hewg = "hewg.cli:app"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]

@@ -16,6 +16,6 @@ repos:
     hooks:
       - id: denylist
         name: denylist (private terms)
-        entry: uv run --quiet forge denylist
+        entry: uv run --quiet hewg denylist
         language: system
         types: [text]

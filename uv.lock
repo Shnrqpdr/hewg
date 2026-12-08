@@ -240,7 +240,7 @@ wheels = [
 ]
 
 [[package]]
-name = "forge"
+name = "hewg"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },

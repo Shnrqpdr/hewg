@@ -8,4 +8,4 @@ setup: ## Install dependencies
 	uv sync
 
 check: ## Run lint and tests
-	uv run forge check
+	uv run hewg check

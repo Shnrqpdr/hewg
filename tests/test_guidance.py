@@ -1,6 +1,6 @@
 import pytest
 
-from forge import guidance
+from hewg import guidance
 
 
 def test_install_appends_then_is_byte_identical(tmp_path):

@@ -10,7 +10,7 @@ The plan asked for four custom agents (planner, implementer, reviewer, explorer)
 
 ## Decision
 
-Each agent has one Markdown source in `src/forge/assets/agents/` with `name`, `description`, and `read_only` frontmatter. `forge install` renders it per client:
+Each agent has one Markdown source in `src/hewg/assets/agents/` with `name`, `description`, and `read_only` frontmatter. `hewg install` renders it per client:
 
 - Copilot: `~/.copilot/agents/<name>.agent.md`, read-only agents get `tools: [read, search, execute]`.
 - Claude Code: `~/.claude/agents/<name>.md`, read-only agents get `tools: Read, Grep, Glob, Bash`.

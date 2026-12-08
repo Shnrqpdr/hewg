@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from forge import standards
+from hewg import standards
 
 
 def write(root: Path, name: str, meta: str, body: str = "body") -> None:
