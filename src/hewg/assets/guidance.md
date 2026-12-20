@@ -18,7 +18,7 @@ grill → plan → implement → verify → docs. Skip steps only for trivial ch
 | More than a couple of steps | `hewg-plan` |
 | Building, fixing, refactoring | `hewg-implement`, `hewg-tdd` |
 | A bug or failing test | `hewg-debug` |
-| Independent subtasks | `hewg-delegate` |
+| Independent work where delegation saves time or context | `hewg-delegate` |
 | Before saying "done" | `hewg-verify` |
 | Docs or behavior changed | `hewg-docs` |
 | Reviewing a diff | `hewg-review`, `hewg-security-review` |
