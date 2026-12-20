@@ -1,28 +1,22 @@
 ---
 name: hewg-delegate
-description: Split work across subagents and review their results. Use when a task has independent parts with no shared state, such as separate plan tasks, parallel research, or broad codebase searches.
+description: Delegate work and verify results. Use when independent tasks benefit from parallel work or a broad search would fill the main context.
 ---
 
 # Delegate to subagents
 
 ## When to delegate
 
-- Independent tasks that touch different files and need no shared state.
-- Broad searches whose raw output would fill the main context; ask for the conclusion only.
-- Not for one continuous trace (a debugging session, a single refactor): the subagent would lose the context that matters.
-- Not for small tasks: each subagent starts cold and re-reads what you already know.
+- Keep quick checks, a single debugging trace and tightly coupled edits in the current session.
+- Run independent tasks in parallel when the time saved outweighs the cost of briefing and reviewing each agent. Give each writer separate files.
+- For a broad search, ask one agent for findings and file references so the raw output stays out of the main conversation.
 
-## Write a complete prompt
+## Share only the context needed
 
-A subagent sees nothing of this conversation. Give it:
-
-1. The goal and why it matters.
-2. The exact files, plan task, and standards that apply.
-3. Constraints: what it must not touch, and whether it may write files.
-4. The output you want back: its shape and length.
+- Prefer a fresh context when the client supports it and the task stands alone. Give the agent the goal, relevant files and standards, write permissions and expected result.
+- When the agent inherits the conversation, state its assignment and any new constraints. Skip details it already has.
+- Group related follow-ups in one message to the same agent.
 
 ## Review before moving on
 
-- Read each result. Check the claims against the code or by running the checks; a subagent's report is not proof.
-- Fix or re-delegate a bad result before starting the next dependent task.
-- Run parallel subagents only on tasks that cannot conflict; run dependent ones in order.
+- Verify each result against the code or run the relevant checks. Resolve issues before starting dependent work.
