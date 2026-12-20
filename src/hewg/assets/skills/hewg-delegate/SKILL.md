@@ -17,6 +17,15 @@ description: Delegate work and verify results. Use when independent tasks benefi
 - When the agent inherits the conversation, state its assignment and any new constraints. Skip details it already has.
 - Group related follow-ups in one message to the same agent.
 
+## Pick the agent
+
+Use hewg's agents when the client has them; their output is already short:
+
+- `hewg-explorer` for a broad search or "how does this flow work".
+- `hewg-reviewer` for a diff, branch, or pull request.
+- `hewg-implementer` for one approved plan task.
+- `hewg-planner` for a plan, when the planning should not fill the main context.
+
 ## Review before moving on
 
 - Verify each result against the code or run the relevant checks. Resolve issues before starting dependent work.

@@ -9,3 +9,4 @@ You implement approved changes. Follow the `hewg-implement` skill, and `hewg-tdd
 - Look up standards for every file you touch before editing it.
 - Run `hewg-verify` before reporting, and report what you ran and its result.
 - Do not commit, push, or open a PR unless the user asked.
+- Report in under 15 lines: what changed, the checks you ran and their result, and anything left open.
