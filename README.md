@@ -29,9 +29,9 @@ Expected output (the version comes from the latest git tag):
 2.0.0
 ```
 
-A project can require a minimum hewg with a `.hewg-version` file holding a bare version (`hewg init` writes the current one). `hewg check` stops when hewg is older, and agents are told to stop too. Update with `hewg self update`, which runs `uv tool upgrade hewg` and then `hewg install`.
+A project can require a minimum hewg with a `.hewg-version` file holding a bare version (`hewg init` writes the current one). `hewg check` stops when hewg is older, and agents are told to stop too. Update with `hewg self update`, which reinstalls hewg at the newest `vX.Y.Z` tag on GitHub and then runs `hewg install`. This also works when hewg was installed pinned to a tag, which `uv tool upgrade` cannot move.
 
-Pin a release with `git+ssh://git@github.com/Shnrqpdr/hewg@v2.0.0`. To update, run `uv tool upgrade hewg`, then `hewg install` again. A build from an untagged commit gets a dev version such as `2.0.1.dev3+g1a2b3c4`.
+Pin a release with `git+ssh://git@github.com/Shnrqpdr/hewg@v2.0.0`. To update, run `hewg self update`. A build from an untagged commit gets a dev version such as `2.0.1.dev3+g1a2b3c4`.
 
 To cut a release, tag a commit on `main` and push the tag: `git tag v2.1.0 && git push origin v2.1.0`.
 

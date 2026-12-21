@@ -237,10 +237,19 @@ def _new(kind: str, slug: str) -> None:
 
 @self_app.command("update")
 def self_update() -> None:
-    """Upgrade hewg with uv, then re-run hewg install with the new version."""
+    """Reinstall hewg at its newest release tag, then re-run hewg install."""
     import subprocess
 
-    for command in (["uv", "tool", "upgrade", "hewg"], ["hewg", "install"]):
+    # uv tool upgrade cannot move an install pinned to a tag, so reinstall at the newest one.
+    tags = subprocess.run(
+        ["git", "ls-remote", "--tags", project.REPO], capture_output=True, text=True
+    )
+    tag = project.latest_tag(tags.stdout) if tags.returncode == 0 else None
+    if tag is None:
+        typer.echo(f"cannot find a release tag in {project.REPO}: {tags.stderr.strip()}", err=True)
+        raise typer.Exit(code=1)
+    spec = f"hewg @ git+{project.REPO}@{tag}"
+    for command in (["uv", "tool", "install", "--force", spec], ["hewg", "install"]):
         typer.echo(f"$ {' '.join(command)}")
         code = subprocess.run(command).returncode
         if code:
