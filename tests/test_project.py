@@ -135,3 +135,20 @@ def test_docs_check_requires_router_entry(tmp_path):
     (tmp_path / "docs/README.md").write_text("# Docs\n\nNothing here.\n")
     (tmp_path / "docs/GLOSSARY.md").write_text("# Glossary\n\nTerms.\n")
     assert docs_check.check(tmp_path) == ["docs/README.md: no router entry for GLOSSARY.md"]
+
+
+def test_latest_tag_picks_newest_release_numerically():
+    """Guards self update: v2.10.0 must beat v2.9.0, and non-release tags are ignored."""
+    ls_remote = (
+        "a1\trefs/tags/v2.9.0\n"
+        "b2\trefs/tags/v2.10.0\n"
+        "c3\trefs/tags/v2.10.0^{}\n"
+        "d4\trefs/tags/v3.0.0-rc1\n"
+        "e5\trefs/tags/nightly\n"
+    )
+    assert project.latest_tag(ls_remote) == "v2.10.0"
+
+
+def test_latest_tag_without_release_returns_none():
+    """Guards self update: no release tag must stop the update, not crash."""
+    assert project.latest_tag("a1\trefs/tags/nightly\n") is None

@@ -13,6 +13,8 @@ from string import Template
 TEMPLATES = Path(str(files("hewg") / "assets" / "templates"))
 DEFAULT_CHECKS = ["uv run ruff check .", "uv run ruff format --check .", "uv run pytest"]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+REPO = "ssh://git@github.com/Shnrqpdr/hewg"
+RELEASE_TAG = re.compile(r"refs/tags/(v\d+\.\d+\.\d+)(?:\^\{\})?\Z")
 
 
 def init(root: Path) -> list[tuple[str, bool]]:
@@ -65,6 +67,19 @@ def parse_version(text: str) -> tuple[int, int, int]:
         raise ValueError(f"not a version: {text!r}")
     major, minor, patch = (int(part or 0) for part in match.groups())
     return major, minor, patch
+
+
+def latest_tag(ls_remote: str) -> str | None:
+    """Return the newest release tag in ``git ls-remote --tags`` output.
+
+    Args:
+        ls_remote: Lines of ``<sha>``, a tab, and a ref such as ``refs/tags/v2.1.0``.
+
+    Returns:
+        A tag such as ``v2.1.0``, or None when there is no ``vX.Y.Z`` tag.
+    """
+    tags = {m[1] for line in ls_remote.splitlines() if (m := RELEASE_TAG.search(line))}
+    return max(tags, key=parse_version, default=None)
 
 
 def version_problem(root: Path, current: str) -> str | None:
